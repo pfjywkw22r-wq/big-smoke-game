@@ -1,24 +1,13 @@
 {
-  "name": "big-smoke-mobile",
-  "version": "1.0.0",
+  "name": "lost-planet-3d-relay",
+  "version": "1.2.0",
   "private": true,
-  "description": "BIG SMOKE mobile wrapper project using Capacitor",
+  "description": "Development WebSocket relay starter for BIG SMOKE Build 1.2",
+  "main": "server.js",
   "scripts": {
-    "build:web": "node scripts/validate-web.mjs",
-    "cap:sync": "cap sync",
-    "android": "cap open android",
-    "ios": "cap open ios",
-    "cap:add:android": "cap add android",
-    "cap:add:ios": "cap add ios",
-    "validate:web": "node scripts/validate-web.mjs"
+    "start": "node server.js"
   },
   "dependencies": {
-    "@capacitor/core": "^6.2.0"
-  },
-  "devDependencies": {
-    "@capacitor/cli": "^6.2.0",
-    "@capacitor/android": "^6.2.0",
-    "@capacitor/ios": "^6.2.0",
-    "typescript": "^5.6.3"
+    "ws": "^8.18.0"
   }
 }
