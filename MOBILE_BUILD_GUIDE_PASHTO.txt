@@ -1,0 +1,34 @@
+BIG SMOKE — د موبایل اپلیکیشن د جوړولو چمتو پروژه
+
+په دې بسته کې څه نوي دي؟
+- د موبایل لپاره خوندي ساحې (notch / safe-area) او افقي سکرین ترتیب.
+- د ټچ کنټرولونو اندازه او د تڼیو منظم ترتیب.
+- د PWA manifest او د اپلیکیشن Icon (192 او 512).
+- Capacitor configuration او Android/iOS dependencies.
+- د ویب نسخې د لومړنیو فایلونو د کتنې سکریپټ.
+
+مهم: دا د Android/iOS د جوړولو چمتو Capacitor پروژه ده، خو APK/AAB او iOS .ipa لا په دې ZIP کې نه دي. د هغوی جوړولو لپاره اړوند build چاپېریال ته اړتیا ده.
+
+د Android لپاره:
+1) په کمپیوټر کې Node.js، Android Studio او Android SDK نصب کړئ.
+2) د دې فولډر په سر کې Terminal پرانیزئ.
+3) npm install
+4) npx cap add android
+5) npm run cap:sync
+6) npx cap open android
+7) په Android Studio کې Build > Generate Signed Bundle / APK وټاکئ.
+
+د iPhone لپاره:
+1) Mac، Xcode او Node.js ته اړتیا ده؛ iPhone یوازې په Windows یا iPhone 11 کې د iOS اصلي .ipa نه شي جوړولی.
+2) npm install
+3) npx cap add ios
+4) npm run cap:sync
+5) npx cap open ios
+6) په Xcode کې Signing & Capabilities کې د خپل Apple Developer ټیم وټاکئ او Archive جوړ کړئ.
+
+د ویب فایلونو کتنه:
+node scripts/validate-web.mjs
+
+د Three.js انجن لا هم د jsDelivr CDN څخه راځي؛ نو د لوبې د پیل لپاره انټرنېټ ته اړتیا شته. دا بسته لا د CDN فایلونه په محلي ډول نه لري.
+
+یادونه: د Android SDK/Xcode او د لاسلیک حسابونو له نشتوالي پرته دلته د APK/AAB/IPA وروستی جوړول او د App Store/Google Play خپرول نه دي ترسره شوي.

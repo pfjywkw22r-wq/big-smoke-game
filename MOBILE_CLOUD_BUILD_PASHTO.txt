@@ -1,0 +1,22 @@
+BIG SMOKE — د کمپیوټر پرته Cloud Build لارښود
+
+دا بسته د Cloud Build لپاره چمتو شوې، خو د Build فایلونه تر هغه نه جوړېږي چې پروژه GitHub/Codemagic ته پورته او Build اجرا شي.
+
+ANDROID APK:
+۱) په iPhone کې Safari خلاص کړه او github.com ته لاړه شه؛ وړیا حساب جوړ/ننوزه.
+۲) New repository جوړ کړه، نوم یې big-smoke وټاکه او Private یې پرېږده.
+۳) د دې ZIP ټول فایلونه په Files اپ کې Extract کړه. د GitHub د Upload files له لارې د فولډر ټول فایلونه پورته کړه او په main څانګه کې Commit وکړه.
+۴) په GitHub کې Actions ټب خلاص کړه. BIG SMOKE Android Build به په اتومات ډول پیل شي؛ که نه، Actions > BIG SMOKE Android Build > Run workflow ووهه.
+۵) د اجرا تر ختمېدو وروسته د Actions اجرا خلاصه کړه، د Artifacts برخه کې BIG-SMOKE-Android-debug-APK ډاونلوډ کړه.
+۶) دا Debug APK یوازې د ازموینې لپاره دی؛ Google Play ته د خپرولو لپاره signed release AAB او د اپلیکیشن کیلي ته اړتیا ده.
+
+IOS:
+۱) د GitHub Actions د iOS workflow نتیجه د iOS Simulator لپاره ده؛ په iPhone 11 کې مستقیم نه نصبېږي.
+۲) د اصلي iPhone لپاره Codemagic ته په Safari کې ننوځه او GitHub repository ورسره ونښلوه.
+۳) د Apple Developer حساب، App Store Connect API integration او د bundle ID com.bigsmoke.maihan لپاره signing تنظیم کړه.
+۴) د codemagic.yaml workflow اجرا کړه. د بریالي signing او build وروسته IPA artifact جوړېږي؛ بیا TestFlight ته لېږل کېدای شي.
+
+مهم:
+- زه ستا په ځای GitHub/Apple حساب نه شم جوړولی، د حسابونو پټنوم یا signing key نه لرم، او له دې ځایه Cloud Build اجرا نه شم پیلولی.
+- د لوبې Three.js فایل لا د jsDelivr CDN کاروي؛ د لوبې د پیل لپاره انټرنېټ ته اړتیا شته.
+- Android debug APK د iPhone لپاره نه دی. د iOS Simulator فایل هم په اصلي iPhone کې نه نصبېږي.
