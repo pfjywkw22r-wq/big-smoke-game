@@ -1,0 +1,856 @@
+<!doctype html>
+<html lang="ps">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#101820"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="BIG SMOKE">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>BIG SMOKE</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;font-family:Arial,sans-serif;color:#fff}
+#game{position:fixed;inset:0}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none}
+.panel{background:#07131dcc;border:1px solid #8bb7c966;border-radius:12px;padding:9px 12px;backdrop-filter:blur(6px);text-shadow:0 1px 3px #000}
+#brand{position:absolute;top:12px;left:12px;font-weight:900;letter-spacing:2px;color:#e8c76a}
+#stats{position:absolute;top:12px;right:12px;text-align:right;font-size:13px;line-height:1.7}
+#mission{position:absolute;top:105px;left:12px;max-width:240px;font-size:13px}#bossbar{height:7px;background:#48232a;border-radius:8px;margin-top:6px;overflow:hidden}#bossfill{height:100%;width:100%;background:#d84c4c;transition:width .15s}
+#minimap{position:absolute;right:12px;top:150px;width:150px;height:150px;border:2px solid #d8bd70;border-radius:12px;background:#182a2b;display:none}
+#hint{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);font-size:12px;white-space:nowrap}
+#controls{position:absolute;inset:auto 0 18px 0;display:flex;justify-content:space-between;align-items:end;padding:0 18px;pointer-events:auto}
+#stick{width:124px;height:124px;border-radius:50%;background:#ffffff22;border:2px solid #ffffff66;position:relative;touch-action:none}
+#knob{position:absolute;width:48px;height:48px;border-radius:50%;background:#e8c76acc;border:2px solid #fff;left:36px;top:36px}
+#buttons{display:grid;grid-template-columns:repeat(2,66px);gap:9px}
+button{border:1px solid #fff8;background:#112b3ddd;color:#fff;border-radius:14px;padding:12px 6px;font-weight:bold;min-height:48px;touch-action:manipulation}
+button:active{background:#9a752d}
+#toast{position:absolute;top:48%;left:50%;transform:translate(-50%,-50%);font-size:18px;text-align:center;display:none}
+#start{position:absolute;inset:0;background:linear-gradient(#06111acc,#07131fee);display:flex;align-items:center;justify-content:center;pointer-events:auto}
+#card{max-width:420px;margin:20px;text-align:center;padding:26px;background:#0b1b2beF;border:1px solid #c8a65b;border-radius:20px}
+#card h1{color:#e8c76a;letter-spacing:3px;margin:0 0 8px}
+#card p{line-height:1.6;color:#d8e3e9}
+#startBtn{background:#9a752d;color:white;padding:14px 28px;font-size:16px}
+@keyframes cinemaIn{from{opacity:0;transform:translate(-50%,18px) scale(.97)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+#cinema:before,#cinema:after{content:'';position:fixed;left:0;width:100vw;height:7vh;background:#020509;opacity:.92;pointer-events:none}#cinema:before{top:-8vh}#cinema:after{bottom:-8vh}#cinema{position:fixed;z-index:20;left:50%;bottom:155px;transform:translateX(-50%);width:min(620px,92vw);background:linear-gradient(120deg,#07131df2,#172b3df2);border:1px solid #d9b65d;border-radius:14px;padding:14px 18px;display:none;box-shadow:0 8px 35px #0009;pointer-events:none}#cinema strong{color:#e8c76a;display:block;margin-bottom:6px}#cinema span{line-height:1.55}
+@media(min-width:800px){#controls{padding:0 35px 25px}#stick{width:140px;height:140px}#knob{left:44px;top:44px}}
+
+/* Mobile app layout: safe areas, landscape HUD and touch-friendly controls */
+html,body,#game{width:100%;height:100%;height:100dvh;overscroll-behavior:none;}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button{min-width:48px;min-height:48px;font-size:clamp(11px,1.6vw,14px)}
+#controls{bottom:max(10px,env(safe-area-inset-bottom));padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right));align-items:flex-end;gap:8px}
+#stick{width:clamp(92px,18vh,124px);height:clamp(92px,18vh,124px);flex:0 0 auto}
+#knob{left:calc(50% - 24px);top:calc(50% - 24px)}
+#buttons{grid-template-columns:repeat(3,minmax(48px,62px));gap:5px;max-height:43vh;overflow-y:auto;overscroll-behavior:contain;padding:3px}
+#buttons button{padding:7px 3px;min-height:42px;border-radius:10px}
+#stats{font-size:clamp(10px,1.7vw,13px);top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));padding:6px 8px}
+#brand{top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));font-size:12px}
+#mission{top:92px;left:max(8px,env(safe-area-inset-left));max-width:min(34vw,240px);font-size:11px;padding:6px 8px}
+#survival{top:175px!important;left:max(8px,env(safe-area-inset-left))!important;font-size:10px!important;padding:5px 7px!important}
+#hint{bottom:calc(10px + env(safe-area-inset-bottom));max-width:42vw;white-space:normal;text-align:center;font-size:10px}
+#cinema{bottom:calc(125px + env(safe-area-inset-bottom));max-height:25vh;overflow:hidden}
+#card{max-height:90dvh;overflow:auto}
+@media (orientation:portrait) and (max-width:700px){#start:after{content:'د غوره تجربې لپاره موبایل افقي (Landscape) ونیسه.';position:absolute;bottom:12px;left:8%;width:84%;text-align:center;color:#e8c76a;font-size:12px;pointer-events:none}}
+@media (orientation:landscape) and (max-height:520px){#controls{bottom:4px}#buttons{grid-template-columns:repeat(5,54px);max-height:38vh;gap:3px}#buttons button{min-height:36px;padding:4px 2px;font-size:10px}#stick{width:88px;height:88px}#knob{width:40px;height:40px;left:calc(50% - 20px);top:calc(50% - 20px)}#mission{top:74px}#survival{top:150px!important}#cinema{bottom:100px}}
+@media (min-width:800px){#buttons{grid-template-columns:repeat(3,66px)}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud">
+ <div id="brand" class="panel">BIG SMOKE</div>
+ <div id="stats" class="panel">PLAYER: MAIHAN<br>💵 $<span id="cash">500</span><br>🏢 کاروبار: <span id="biz">0</span><br>❤️ <span id="health">100</span>%<br>🚗 <span id="vehicle">ON FOOT</span><br>🔫 <span id="ammo">30</span> مرمۍ<br>🚨 مطلوب: <span id="wanted">0</span>/5<br>⭐ رتبه: <span id="playerLevel">1</span> | XP: <span id="playerXP">0</span>/<span id="xpNext">100</span></div>
+ <canvas id="minimap" width="300" height="300" aria-label="د لوبې کوچنۍ نقشه"></canvas>
+ <div id="survival" class="panel" style="position:absolute;top:190px;left:12px;font-size:12px;line-height:1.7">🍞 خواړه: <span id="hunger">100</span>%<br>💧 اوبه: <span id="thirst">100</span>%</div>
+ <div id="mission" class="panel">ماموریت ۱: د سیالې ډلې درې غړي مات کړه (0/3).<div id="bossbar" style="display:none"><div id="bossfill"></div></div></div>
+ <div id="hint" class="panel">حرکت: جویسټیک / WASD · کمره: سکرین کش کړه · موټر ته نږدې د موټر تڼۍ</div>
+ <div id="toast" class="panel"></div>
+ <div id="cinema"><strong id="cinemaSpeaker">MAIHAN</strong><span id="cinemaLine"></span></div>
+ <div id="controls">
+  <div id="stick"><div id="knob"></div></div>
+  <div id="buttons"><button id="jump">ټوپ</button><button id="car">موټر / ښکته</button><button id="ascend">الوتکه پورته</button><button id="descend">الوتکه ښکته</button><button id="missionBtn">ماموریت</button><button id="fight">سوک</button><button id="shoot">ډزې</button><button id="online">آنلاین</button><button id="save">ساتل</button><button id="day">ورځ/شپه</button><button id="bike">موټرسایکل</button><button id="plane">الوتکه</button><button id="business">کاروبار</button><button id="map">نقشه</button><button id="pause">درول</button><button id="sound">غږ: فعال</button><button id="reset">له سره</button></div>
+ </div>
+</div>
+<div id="start"><div id="card"><h1>BIG SMOKE</h1><h3>د مافیا مشر نړۍ</h3><p>د MAIHAN په توګه د ښار، کلي، غرونو او ټاپو نړۍ وپلټه؛ شل کیسه‌ییز مافیا ماموریتونه، جګړې، موټرونه او کاروبار تجربه کړه.</p><button id="startBtn">لوبه پیل کړه</button><p style="font-size:11px">د انټرنېټ اړتیا لري؛ 3D انجن له CDN څخه پورته کېږي. خوندي کور د بېرته راګرځېدو مرکز دی.</p><p style="font-size:11px;color:#e8c76a">خوندي کور: د پیل ځای · روغتیا بکس: ختیځ کلی</p></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const root=document.getElementById('game');
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x8bb7cc); scene.fog=new THREE.Fog(0x8bb7cc,70,230);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);
+const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,1.7)); renderer.shadowMap.enabled=true; root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xcce8ff,0x35402c,2));
+const sun=new THREE.DirectionalLight(0xffedcf,2.2);sun.position.set(-35,70,35);sun.castShadow=true;scene.add(sun);
+const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.85});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(900,900),mat(0x52684a));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const roadMat=mat(0x30363b), lineMat=mat(0xe8dca9);
+function box(x,y,z,sx,sy,sz,m){let o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+for(let i=-4;i<=4;i++){
+ box(i*22,.04,0,8,.08,500,roadMat); box(0,.05,i*22,500,.08,8,roadMat);
+ for(let j=-10;j<=10;j++){box(i*22,.09,j*22+10,.22,.03,5,lineMat);box(j*22+10,.09,i*22,.22,.03,5,lineMat)}
+}
+const buildingMats=[0x9a8873,0x6d7d88,0xb19a7b,0x77736b,0x8a9b91].map(mat);
+for(let x=-5;x<=5;x++)for(let z=-5;z<=5;z++){
+ if(Math.abs(x)%2===0&&Math.abs(z)%2===0)continue;
+ let h=8+Math.random()*25,w=7+Math.random()*5,d=7+Math.random()*5;
+ let b=box(x*22+(Math.random()-.5)*3,h/2,z*22+(Math.random()-.5)*3,w,h,d,buildingMats[Math.floor(Math.random()*buildingMats.length)]);
+ // window strips
+ for(let yy=3;yy<h-2;yy+=3.2)for(let xx=-w/2+1;xx<w/2;xx+=2.2){
+  let win=new THREE.Mesh(new THREE.BoxGeometry(.9,1.15,.08),mat(0x9bc4cc));win.position.set(b.position.x+xx,yy,b.position.z+d/2+.05);scene.add(win);
+ }
+}
+const treeMat=mat(0x285b38), trunkMat=mat(0x57402c);
+for(let i=0;i<75;i++){let x=(Math.random()-.5)*210,z=(Math.random()-.5)*210;if(Math.abs(x%22)<6||Math.abs(z%22)<6)continue;
+let t=new THREE.Mesh(new THREE.CylinderGeometry(.25,.4,2,7),trunkMat);t.position.set(x,1,z);scene.add(t);
+let crown=new THREE.Mesh(new THREE.SphereGeometry(1.7,8,7),treeMat);crown.position.set(x,3,z);crown.scale.y=1.25;scene.add(crown)}
+// player character, stylized placeholder
+const player=new THREE.Group();scene.add(player);
+let body=new THREE.Mesh(new THREE.CapsuleGeometry(.55,.9,4,8),mat(0x17283b));body.position.y=1.25;player.add(body);
+let head=new THREE.Mesh(new THREE.SphereGeometry(.42,16,12),mat(0xb9825b));head.position.y=2.25;player.add(head);
+let hair=new THREE.Mesh(new THREE.SphereGeometry(.43,12,8),mat(0x171717));hair.scale.y=.45;hair.position.set(0,2.53,0);player.add(hair);
+const playerLimbs=[];for(let s of [-1,1]){let leg=new THREE.Mesh(new THREE.BoxGeometry(.28,.85,.34),mat(0x10151c));leg.position.set(s*.25,.45,0);player.add(leg);playerLimbs.push(leg);let arm=new THREE.Mesh(new THREE.BoxGeometry(.24,.78,.27),mat(0x17283b));arm.position.set(s*.68,1.35,0);player.add(arm);playerLimbs.push(arm)}
+// MAIHAN character pass: layered field jacket, belt, shoulder panels, boots and scarf.
+const maihanJacket=new THREE.Mesh(new THREE.CapsuleGeometry(.585,.93,5,12),mat(0x263b50));maihanJacket.scale.set(1.04,1,.94);maihanJacket.position.set(0,1.28,.035);player.add(maihanJacket);
+const maihanVest=new THREE.Mesh(new THREE.BoxGeometry(.72,.78,.12),mat(0x17232e));maihanVest.position.set(0,1.35,.49);player.add(maihanVest);
+for(const side of [-1,1]){const shoulder=new THREE.Mesh(new THREE.BoxGeometry(.38,.22,.42),mat(0x9a783c));shoulder.position.set(side*.62,1.72,0);player.add(shoulder);const boot=new THREE.Mesh(new THREE.BoxGeometry(.38,.22,.55),mat(0x17191d));boot.position.set(side*.25,.13,.08);player.add(boot);}
+const maihanScarf=new THREE.Mesh(new THREE.BoxGeometry(.78,.16,.52),mat(0x9a783c));maihanScarf.position.set(0,1.91,.02);player.add(maihanScarf);
+// Low-poly character detail pass: belt, chest straps, utility pouches, gloves and backpack.
+const gearMat=mat(0x111820), leatherMat=mat(0x49372a), metalMat=mat(0xb69a58);
+const belt=new THREE.Mesh(new THREE.BoxGeometry(.94,.13,.62),leatherMat);belt.position.set(0,.91,.02);player.add(belt);
+const buckle=new THREE.Mesh(new THREE.BoxGeometry(.18,.16,.07),metalMat);buckle.position.set(0,.91,.36);player.add(buckle);
+for(const side of [-1,1]){
+ const strap=new THREE.Mesh(new THREE.BoxGeometry(.11,.76,.09),leatherMat);strap.position.set(side*.22,1.38,.55);strap.rotation.z=side*.22;player.add(strap);
+ const pouch=new THREE.Mesh(new THREE.BoxGeometry(.22,.25,.18),gearMat);pouch.position.set(side*.43,.91,.35);player.add(pouch);
+ const glove=new THREE.Mesh(new THREE.BoxGeometry(.27,.2,.29),leatherMat);glove.position.set(side*.68,.94,.02);player.add(glove);
+}
+const pack=new THREE.Mesh(new THREE.BoxGeometry(.72,.82,.34),gearMat);pack.position.set(0,1.35,-.48);player.add(pack);
+const packTop=new THREE.Mesh(new THREE.BoxGeometry(.78,.18,.38),leatherMat);packTop.position.set(0,1.78,-.48);player.add(packTop);
+player.position.set(0,0,8);
+// Loyal companion inspired by the user's reference photo: dark hair, face covering,
+// white shoulder shawl and a black/gold patterned traditional vest.
+const companion=new THREE.Group();scene.add(companion);
+const compSkin=mat(0xb77d5c),compHair=mat(0x17131a),compBlack=mat(0x17151a),compGold=mat(0xc59a42),compWhite=mat(0xe9e8e1),compMask=mat(0x20232a);
+const compBody=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.88,4,8),compBlack);compBody.position.y=1.25;companion.add(compBody);
+const compHead=new THREE.Mesh(new THREE.SphereGeometry(.39,14,12),compSkin);compHead.position.y=2.25;companion.add(compHead);
+const compHairTop=new THREE.Mesh(new THREE.SphereGeometry(.43,12,8),compHair);compHairTop.scale.set(1.05,.62,1.05);compHairTop.position.set(0,2.55,-.02);companion.add(compHairTop);
+const compFringe=new THREE.Mesh(new THREE.BoxGeometry(.58,.18,.18),compHair);compFringe.position.set(0,2.48,.31);compFringe.rotation.z=-.12;companion.add(compFringe);
+const compFaceCover=new THREE.Mesh(new THREE.BoxGeometry(.55,.34,.12),compMask);compFaceCover.position.set(0,2.12,.34);companion.add(compFaceCover);
+const compVest=new THREE.Mesh(new THREE.CapsuleGeometry(.5,.82,4,8),compGold);compVest.scale.set(1,.94,.82);compVest.position.set(0,1.28,.015);companion.add(compVest);
+const compVestFront=new THREE.Mesh(new THREE.BoxGeometry(.58,1.05,.09),compBlack);compVestFront.position.set(0,1.3,.39);companion.add(compVestFront);
+for(let yy=.88;yy<1.8;yy+=.22){for(let xx of [-.18,0,.18]){const stud=new THREE.Mesh(new THREE.SphereGeometry(.055,7,6),compGold);stud.position.set(xx,yy,.455);companion.add(stud);}}
+// White shawl draped over both shoulders and down the back.
+const shawlBack=new THREE.Mesh(new THREE.BoxGeometry(1.32,1.35,.16),compWhite);shawlBack.position.set(0,1.48,-.32);shawlBack.rotation.x=-.08;companion.add(shawlBack);
+for(const side of [-1,1]){const drape=new THREE.Mesh(new THREE.BoxGeometry(.38,1.55,.3),compWhite);drape.position.set(side*.48,1.4,.02);drape.rotation.z=side*-.12;companion.add(drape);}
+const companionLimbs=[];for(const side of [-1,1]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.27,.82,.3),compBlack);leg.position.set(side*.23,.43,0);companion.add(leg);companionLimbs.push(leg);const arm=new THREE.Mesh(new THREE.BoxGeometry(.23,.72,.25),compWhite);arm.position.set(side*.62,1.35,0);companion.add(arm);companionLimbs.push(arm);}
+companion.position.set(2,0,11);let companionAttackClock=0;
+// car
+const car=new THREE.Group();scene.add(car);car.position.set(7,0,8);
+let chassis=new THREE.Mesh(new THREE.BoxGeometry(3.2,.8,5),mat(0x172b48));chassis.position.y=.85;car.add(chassis);
+let cabin=new THREE.Mesh(new THREE.BoxGeometry(2.4,.9,2.5),mat(0x4e7180));cabin.position.set(0,1.55,-.25);car.add(cabin);
+for(let x of [-1.25,1.25])for(let z of [-1.65,1.65]){let w=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.25,16),mat(0x111111));w.rotation.z=Math.PI/2;w.position.set(x,.5,z);car.add(w)}
+// Detailed vehicle trim: windows, bumpers, lamps, mirrors and wheel hubs.
+const glassMat=new THREE.MeshStandardMaterial({color:0x8fc5d4,metalness:.25,roughness:.18,transparent:true,opacity:.72});const trimMat=mat(0x171c22);
+for(const z of [-1.48,1.05]){const pane=new THREE.Mesh(new THREE.BoxGeometry(2.12,.58,.06),glassMat);pane.position.set(0,1.58,z);car.add(pane);}
+for(const z of [-2.48,2.48]){const bumper=new THREE.Mesh(new THREE.BoxGeometry(3.25,.22,.22),trimMat);bumper.position.set(0,.62,z);car.add(bumper);}
+for(const x of [-1.05,1.05]){const lamp=new THREE.Mesh(new THREE.BoxGeometry(.62,.28,.12),new THREE.MeshStandardMaterial({color:0xffe9ae,emissive:0x66501d}));lamp.position.set(x,1.02,-2.54);car.add(lamp);const mirror=new THREE.Mesh(new THREE.BoxGeometry(.28,.18,.35),trimMat);mirror.position.set(x*1.2,1.55,-.9);car.add(mirror);}
+for(let x of [-1.25,1.25])for(let z of [-1.65,1.65]){const hub=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.27,12),mat(0x9da7ac));hub.rotation.z=Math.PI/2;hub.position.set(x,.5,z);car.add(hub);}
+
+// Expanded world: mountain ring, village, shoreline and island (procedural low-poly scenery).
+const rockMat=mat(0x666d70), snowMat=mat(0xcbd5db), villageMat=mat(0xb58e65), waterMat=new THREE.MeshStandardMaterial({color:0x246b86,roughness:.3,metalness:.15});
+const water=new THREE.Mesh(new THREE.PlaneGeometry(150,150),waterMat);water.rotation.x=-Math.PI/2;water.position.set(250,-.12,220);scene.add(water);
+function mountain(x,z,r,h){const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,7,3),rockMat);m.position.set(x,h/2-1,z);m.castShadow=true;scene.add(m);const cap=new THREE.Mesh(new THREE.ConeGeometry(r*.28,h*.25,7),snowMat);cap.position.set(x,h*.83,z);scene.add(cap)}
+for(let i=0;i<18;i++){const a=i/18*Math.PI*2;mountain(Math.cos(a)*190,Math.sin(a)*190,18+Math.random()*18,35+Math.random()*40)}
+// Village cluster east of the city.
+for(let i=0;i<16;i++){const x=115+(i%4)*12,z=65+Math.floor(i/4)*13;const h=4+Math.random()*2;box(x,h/2,z,8,h,8,villageMat);const roof=new THREE.Mesh(new THREE.ConeGeometry(6,3,4),mat(0x704532));roof.position.set(x,h+1.5,z);roof.rotation.y=Math.PI/4;scene.add(roof)}
+// Small island with palm-like trees, reachable as a scenic destination.
+const island=new THREE.Mesh(new THREE.CylinderGeometry(24,27,3,24),mat(0x8b8051));island.position.set(250,0,220);scene.add(island);
+for(let i=0;i<8;i++){const a=i*Math.PI/4,x=250+Math.cos(a)*13,z=220+Math.sin(a)*13;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.25,.4,5,7),trunkMat);trunk.position.set(x,4,z);trunk.rotation.z=.18;scene.add(trunk);const crown=new THREE.Mesh(new THREE.SphereGeometry(2,7,6),treeMat);crown.position.set(x+.5,6.5,z);crown.scale.set(1.5,.3,1.5);scene.add(crown)}
+// Additional landmarks: mansion compound, market stalls, street lamps and a bridge to the island.
+const goldMat=mat(0xc7a34a), darkMat=mat(0x343b43), roofMat=mat(0x633d2c);
+function makeHouse(x,z,w=12,d=10,h=7){
+ const base=box(x,h/2,z,w,h,d,mat(0xc0a27b));
+ const roof=new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*.72,3,4),roofMat);roof.position.set(x,h+1.4,z);roof.rotation.y=Math.PI/4;scene.add(roof);
+ box(x,h*.35,z+d/2+.08,1.5,2.8,.16,darkMat);
+ for(let xx of [-w*.28,w*.28]){const win=box(x+xx,h*.62,z+d/2+.1,1.5,1.4,.12,mat(0x7db6c5));}
+ return base;
+}
+makeHouse(-65,72,22,18,11); // boss mansion
+for(let i=0;i<6;i++){let x=100+(i%3)*13,z=105+Math.floor(i/3)*14;makeHouse(x,z,9,8,5.5)}
+// Market stalls in the city square.
+for(let i=0;i<5;i++){const x=-48+i*9,z=48;box(x,1,z,6,2,4,mat(0x76533a));const aw=new THREE.Mesh(new THREE.ConeGeometry(4.5,2,4),mat([0x8b3028,0x2c647a,0x9a7730][i%3]));aw.position.set(x,3,z);aw.rotation.y=Math.PI/4;scene.add(aw)}
+// Lamp posts and a simple road bridge leading towards the island.
+for(let i=0;i<12;i++){const x=40+i*5,z=10;const pole= new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,5,7),darkMat);pole.position.set(x,2.5,z);scene.add(pole);const lamp=new THREE.Mesh(new THREE.SphereGeometry(.35,8,6),goldMat);lamp.position.set(x,5,z);scene.add(lamp)}
+box(165,.5,150,70,1.2,7,roadMat);
+
+// Expanded exploration districts and interactable locations (offline gameplay content).
+const districtSigns=[];
+function district(x,z,w,d,color,label){
+  box(x,-.12,z,w,.18,d,mat(color));
+  const sign=box(x,3.2,z-d/2+1,8,2.2,.35,goldMat);
+  districtSigns.push({mesh:sign,label});
+}
+district(-125,-75,72,58,0x77766a,'OLD TOWN');
+district(125,-90,82,64,0x6d786b,'FARM DISTRICT');
+district(-125,115,76,68,0x6d777d,'HIGHLAND OUTPOST');
+// Landmark buildings: clinic, garage, police station and farm store.
+makeHouse(-118,-78,18,14,8); makeHouse(118,-92,20,16,8);
+makeHouse(-122,112,19,15,9);
+const clinicMarker=box(-110,.8,-60,2,1.6,2,mat(0xd8e5df));
+box(-110,.8,-60,2.1,.18,.18,mat(0xb72e32));
+const garageMarker=box(112,.8,-62,3,1.6,2,mat(0x405a70));
+const farmMarker=box(132,.8,112,2,1.6,2,mat(0x557c42));
+// Collectible intel creates optional exploration rewards.
+const intelItems=[];
+for(let i=0;i<5;i++){const x=[-132,-105,112,140,-125][i],z=[-95,-55,-75,120,135][i];const m=new THREE.Mesh(new THREE.OctahedronGeometry(.8),goldMat);m.position.set(x,1.4,z);scene.add(m);intelItems.push({mesh:m,taken:false});}
+let intelFound=0;
+// Three repeatable offline exploration contracts with persistent progress.
+const contractTargets=[];
+for(const [x,z,label] of [[-165,-35,'د زاړه ښار پلټنه'],[155,55,'د فارم د څارنې پوسته'],[-150,155,'د غره د څارنې پوسته']]){
+ const g=new THREE.Group();const ring=new THREE.Mesh(new THREE.TorusGeometry(2.1,.16,8,24),goldMat);ring.rotation.x=Math.PI/2;g.add(ring);
+ const beam=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,5,8),mat(0x4fd6cf));beam.position.y=2.5;g.add(beam);g.position.set(x,0,z);scene.add(g);contractTargets.push({mesh:g,label,done:false});
+}
+let contractsDone=0;
+
+// Additional drivable vehicles: motorcycle and aircraft, simplified but interactive.
+function makeVehicle(color,kind){const g=new THREE.Group();const shell=new THREE.Mesh(kind==='bike'?new THREE.BoxGeometry(.8,.65,2.2):new THREE.BoxGeometry(4,.55,7),mat(color));shell.position.y=kind==='bike'?.85:1;g.add(shell);if(kind==='bike'){for(let z of [-.8,.8]){const w=new THREE.Mesh(new THREE.TorusGeometry(.38,.12,8,16),mat(0x111111));w.rotation.y=Math.PI/2;w.position.set(0,.42,z);g.add(w)}}else{const wing=new THREE.Mesh(new THREE.BoxGeometry(10,.15,1.1),mat(0xb9c4cc));wing.position.y=1;g.add(wing);const tail=new THREE.Mesh(new THREE.BoxGeometry(2,.12,2),mat(0xb9c4cc));tail.position.set(0,1,-2.8);g.add(tail)}scene.add(g);return g}
+const bike=makeVehicle(0x167b61,'bike');bike.position.set(-8,0,12);
+const plane=makeVehicle(0xdddddf,'plane');plane.position.set(75,0,75);
+
+const marker=new THREE.Mesh(new THREE.TorusGeometry(2,.22,8,32),mat(0xe8c76a));marker.rotation.x=Math.PI/2;marker.position.set(44,.25,-44);scene.add(marker);
+const pole=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,5,8),mat(0xe8c76a));pole.position.set(44,2.5,-44);scene.add(pole);
+let inCar=false,day=true,cash=500,health=100,completed=false,angle=0,pitch=.25,move={x:0,y:0},keys={};
+let jumpVelocity=0,grounded=true;
+function jump(){if(!inCar&&grounded){jumpVelocity=.19;grounded=false;}}
+const toast=(s)=>{let e=document.getElementById('toast');e.textContent=s;e.style.display='block';setTimeout(()=>e.style.display='none',2200)};
+function exitVehicle(){if(!inCar)return;const ride=activeVehicle==='bike'?bike:activeVehicle==='plane'?plane:car;inCar=false;player.position.copy(ride.position);const side=new THREE.Vector3(Math.cos(ride.rotation.y),0,-Math.sin(ride.rotation.y));player.position.addScaledVector(side,activeVehicle==='bike'?1.8:3);player.position.y=0;document.getElementById('vehicle').textContent='ON FOOT';toast('له وسیلې څخه ښکته شوې.');saveGame(true);}
+function toggleCar(){if(inCar){exitVehicle();return;}const d=player.position.distanceTo(car.position);if(d<9){activeVehicle='car';inCar=true;document.getElementById('vehicle').textContent='CAR';toast('موټر دې چالان کړ!');}else toast('موټر ته نږدې شه.')}
+document.getElementById('car').onclick=toggleCar;
+document.getElementById('jump').onclick=jump;
+addEventListener('keydown',e=>{if(e.key===' ')jump()});
+document.getElementById('day').onclick=()=>{day=!day;scene.background=new THREE.Color(day?0x8bb7cc:0x071326);scene.fog.color.copy(scene.background);sun.intensity=day?2.2:.35;toast(day?'ورځ':'شپه')};
+document.getElementById('missionBtn').onclick=()=>toast(completed?'اصلي کیسه بشپړه ده؛ درې د څارنې نښې، پنځه پټ اسناد او د ملګري مرسته وازمویه.':'د سرو زرو نښې ته ورشه: 44, -44؛ اختیاري د څارنې نښې هم شته.');
+document.getElementById('startBtn').onclick=()=>{document.getElementById('start').style.display='none';refreshMission();};
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')toggleCar()});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let dragging=false,lastX=0,lastY=0;
+renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY});
+addEventListener('pointerup',()=>dragging=false);
+addEventListener('pointermove',e=>{if(dragging){angle-=(e.clientX-lastX)*.005;pitch=Math.max(-.05,Math.min(.8,pitch+(e.clientY-lastY)*.003));lastX=e.clientX;lastY=e.clientY}});
+const stick=document.getElementById('stick'),knob=document.getElementById('knob');let active=false;
+function stickMove(e){let r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),max=43;if(len>max){dx=dx/len*max;dy=dy/len*max}knob.style.transform=`translate(${dx}px,${dy}px)`;move.x=dx/max;move.y=dy/max}
+stick.addEventListener('pointerdown',e=>{active=true;stick.setPointerCapture(e.pointerId);stickMove(e)});
+stick.addEventListener('pointermove',e=>{if(active)stickMove(e)});
+const releaseStick=()=>{active=false;move={x:0,y:0};knob.style.transform=''};stick.addEventListener('pointerup',releaseStick);stick.addEventListener('pointercancel',releaseStick);
+
+// --- Prototype combat + rival gang encounter ---
+const enemies=[];
+const enemyBodyMat=mat(0x7b2424), enemyHeadMat=mat(0x9c684a);
+for(let i=0;i<5;i++){
+  const e=new THREE.Group();
+  const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.8,4,8),enemyBodyMat);torso.position.y=1.15;e.add(torso);
+  const h=new THREE.Mesh(new THREE.SphereGeometry(.36,12,10),enemyHeadMat);h.position.y=2.15;e.add(h);
+  e.position.set(30+i*3,0,-20-i*2);scene.add(e);
+  enemies.push({mesh:e,hp:100,alive:true,attackWait:0,boss:false});
+}
+// Final story boss guarding the mansion.
+const boss=new THREE.Group();
+const bossBody=new THREE.Mesh(new THREE.CapsuleGeometry(.85,1.25,5,10),mat(0x26151c));bossBody.position.y=1.55;boss.add(bossBody);
+const bossHead=new THREE.Mesh(new THREE.SphereGeometry(.58,14,12),mat(0x986746));bossHead.position.y=2.85;boss.add(bossHead);
+const bossCoat=new THREE.Mesh(new THREE.BoxGeometry(1.9,.25,1.15),goldMat);bossCoat.position.y=2.05;boss.add(bossCoat);
+boss.position.set(-65,0,58);scene.add(boss);
+const bossEnemy={mesh:boss,hp:300,alive:true,attackWait:0,boss:true};enemies.push(bossEnemy);
+let playerHp=100, defeated=0, combatUnlocked=true;
+let checkpoint={x:8,y:0,z:8}, respawnUntil=0;
+function refreshMission(){
+  const el=document.getElementById('mission'), bar=document.getElementById('bossbar'), fill=document.getElementById('bossfill');
+  if(defeated>=3 && missionStage===1){missionStage=2;marker.visible=true;toast('لومړۍ دښمنه ډله ماته شوه! نوی ماموریت خلاص شو.');saveGame(true);}
+  if(missionStage===1)el.firstChild.textContent=`ماموریت ۱: د سیالې ډلې درې غړي مات کړه (${Math.min(defeated,3)}/3).`;
+  else if(missionStage===2)el.firstChild.textContent='ماموریت ۲: د سرو زرو نښې ته ورشه.';
+  else if(missionStage===3)el.firstChild.textContent='ماموریت ۳: ختیځ کلي ته ورشه.';
+  else if(missionStage===4)el.firstChild.textContent=bossEnemy.alive?`ماموریت ۴: د باس مشر مات کړه (${Math.max(0,bossEnemy.hp)}/300).`:'د کیسې لومړۍ برخه بشپړه شوه.';
+  else el.firstChild.textContent='د کیسې لومړۍ برخه بشپړه شوه!';
+  bar.style.display=missionStage===4&&bossEnemy.alive?'block':'none';fill.style.width=`${Math.max(0,bossEnemy.hp)/3}%`;
+}
+function defeatEnemy(enemy,reward){
+  if(!enemy.alive)return; enemy.alive=false; enemy.mesh.visible=false; if(!enemy.boss)defeated++; cash+=reward; addXP(enemy.boss?250:35);
+  if(enemy.boss){missionStage=5;completed=true;toast('د مافیا مشر دې مات کړ! د کیسې لومړۍ برخه بشپړه شوه!');}
+  document.getElementById('cash').textContent=cash; refreshMission(); saveGame(true);
+  toast(`دښمن مات شو! +$${reward}`);
+}
+function attackEnemy(){
+  const pos=inCar?(activeVehicle==='bike'?bike:activeVehicle==='plane'?plane:car).position:player.position;
+  let target=null, best=5.5;
+  for(const e of enemies){if(!e.alive||(e.boss&&missionStage<4&&!e.jobGuard))continue;const d=pos.distanceTo(e.mesh.position);if(d<best){best=d;target=e;}}
+  if(!target){toast('دښمن ته نږدې شه؛ د مبارزې واټن ۵ متره دی.');return;}
+  target.hp-=50;wanted=Math.min(5,wanted+1);lastCrime=performance.now();document.getElementById('wanted').textContent=wanted;beep(130,.12);
+  target.mesh.scale.setScalar(target.hp>0?1:.001);
+  if(target.hp<=0)defeatEnemy(target,target.boss?500:100);
+  else {if(target.boss)refreshMission();toast('برید وشو! دښمن لا ژوندی دی.');}
+}
+document.getElementById('fight').onclick=attackEnemy;
+addEventListener('keydown',e=>{if(e.key.toLowerCase()==='f')attackEnemy()});
+
+
+// --- Weapon, ammunition, mission progression and world interactions ---
+let ammo = 30;
+let shotsFired = 0;
+let missionStage = 1;
+const ammoLabel = document.getElementById('ammo');
+
+function shoot(){
+  if(inCar){toast('له موټر څخه ښکته شه، بیا ډزې کولی شې.');return;}
+  if(ammo<=0){toast('مرمۍ خلاصې شوې؛ د مهماتو بکس پیدا کړه.');return;}
+  ammo--; shotsFired++; wanted=Math.min(5,wanted+1);lastCrime=performance.now();document.getElementById('wanted').textContent=wanted;beep(90,.09); ammoLabel.textContent=ammo;
+  const origin=player.position.clone(); origin.y+=1.5;
+  const dir=new THREE.Vector3(-Math.sin(player.rotation.y),0,-Math.cos(player.rotation.y));
+  let target=null, best=22;
+  for(const e of enemies){
+    if(!e.alive||(e.boss&&missionStage<4&&!e.jobGuard))continue;
+    const to=e.mesh.position.clone().sub(origin);
+    const dist=to.length(); to.y=0; to.normalize();
+    if(dist<best && dir.dot(to)>.78){best=dist;target=e;}
+  }
+  if(target){
+    target.hp-=50;
+    if(target.hp<=0){
+      defeatEnemy(target,target.boss?500:150);
+    }else {if(target.boss)refreshMission();toast('ډزې ولګېدې؛ دښمن ټپي شو.');}
+  }else toast('ډزې وشوې؛ هدف په نښه نه شو.');
+}
+document.getElementById('shoot').onclick=shoot;
+addEventListener('keydown',e=>{if(e.key.toLowerCase()==='g')shoot();if(e.key.toLowerCase()==='e')interactLocation()});
+
+// Ammunition pickup crate.
+const crate=box(-18,.65,24,1.3,1.3,1.3,mat(0xb28b35));
+let crateTaken=false;
+// Medical supply and safehouse checkpoint.
+const medkit=box(118,.7,82,1.4,1.2,1.4,mat(0xd8e5df));
+const medCross=box(118,.7,82,1.5,.18,.18,mat(0xb72e32));
+const safehouseMarker=new THREE.Mesh(new THREE.TorusGeometry(3,.18,8,28),goldMat);
+safehouseMarker.rotation.x=Math.PI/2;safehouseMarker.position.set(8,.25,8);scene.add(safehouseMarker);
+let medkitTaken=false;
+
+
+
+// Police response system: wanted level rises after attacks; patrol pursues the player.
+const police=[];const policeMat=mat(0x243d73);
+for(let i=0;i<3;i++){const cop=new THREE.Group();const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.45,.85,4,8),policeMat);torso.position.y=1.15;cop.add(torso);const head=new THREE.Mesh(new THREE.SphereGeometry(.34,12,10),enemyHeadMat);head.position.y=2.1;cop.add(head);cop.position.set(-35-i*5,0,30+i*8);scene.add(cop);police.push({mesh:cop,home:cop.position.clone(),phase:i*2.1})}
+// Civilian pedestrians follow short patrol routes around the city.
+const civilians=[];
+for(let i=0;i<9;i++){const npc=new THREE.Group();const coat=mat([0x446c52,0x765d86,0x9a6b38,0x4d647c][i%4]);const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.72,4,7),coat);torso.position.y=1.05;npc.add(torso);const face=new THREE.Mesh(new THREE.SphereGeometry(.3,10,8),enemyHeadMat);face.position.y=1.95;npc.add(face);npc.position.set(-70+(i%3)*9,0,-45+Math.floor(i/3)*9);scene.add(npc);civilians.push({mesh:npc,origin:npc.position.clone(),phase:i*.8,home:npc.position.clone(),mood:i%3,chatAt:0});}
+
+let wanted=0,businessIncome=0,lastIncome=performance.now(),activeVehicle='car';
+let lastCrime=0,lastPoliceSeen=performance.now(),lastWantedTick=performance.now();
+function setVehicle(v){if(inCar){exitVehicle();return;}const target=v==='bike'?bike:v==='plane'?plane:car;const d=player.position.distanceTo(target.position);if(d>12){toast('دې وسیلې ته نږدې ورشه.');return;}activeVehicle=v;inCar=true;document.getElementById('vehicle').textContent=v.toUpperCase();toast(v==='bike'?'موټرسایکل دې واخیست.':v==='plane'?'الوتکه دې واخیسته.':'موټر دې واخیست.')}
+document.getElementById('bike').onclick=()=>setVehicle('bike');document.getElementById('plane').onclick=()=>setVehicle('plane');
+let flightUp=false,flightDown=false;const bindHold=(id,set)=>{const el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();set(true)});['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,()=>set(false)));};bindHold('ascend',v=>flightUp=v);bindHold('descend',v=>flightDown=v);
+// Business purchase and passive income.
+document.getElementById('business').onclick=()=>{if(businessIncome){toast('ستا کاروبار هره دقیقه $50 ګټه کوي.');return}if(cash<300){toast('د کاروبار اخیستو لپاره $300 ته اړتیا ده.');return}cash-=300;businessIncome=50;document.getElementById('cash').textContent=cash;document.getElementById('biz').textContent='۱';toast('کاروبار دې واخیست؛ هره دقیقه $50 عاید!')};
+// Offline vehicle fuel system: a new driving-management feature (not a repeat of races or courier jobs).
+let vehicleFuel=100;
+// Vehicle condition is separate from fuel: rough driving wears the engine and the garage repairs it.
+let vehicleCondition=100;
+const fuelStation=new THREE.Group();
+const pumpBody=new THREE.Mesh(new THREE.BoxGeometry(2.2,3.2,1.5),mat(0xd6dce0));pumpBody.position.y=1.6;fuelStation.add(pumpBody);
+const pumpTop=new THREE.Mesh(new THREE.BoxGeometry(2.35,.45,1.6),mat(0xc63b35));pumpTop.position.y=3.35;fuelStation.add(pumpTop);
+const pumpScreen=new THREE.Mesh(new THREE.BoxGeometry(.9,.55,.08),mat(0x17252b));pumpScreen.position.set(0,2.25,.79);fuelStation.add(pumpScreen);
+fuelStation.position.set(18,0,-105);scene.add(fuelStation);
+const fuelLabel=document.createElement('div');fuelLabel.style.cssText='position:absolute;top:74px;left:12px;background:#101820cc;color:#fff;padding:6px 10px;border-radius:8px;font: bold 13px sans-serif;z-index:5';fuelLabel.textContent='تېل: 100%';root.appendChild(fuelLabel);
+function refuelVehicle(){const pos=inCar?(activeVehicle==='bike'?bike:activeVehicle==='plane'?plane:car).position:player.position;if(pos.distanceTo(fuelStation.position)>11){toast('د تېلو اخیستو لپاره د ښار شمال لوېدیځ پمپ ته ورشه.');return;}if(vehicleFuel>=100){toast('د وسایطو تېل بشپړ دي.');return;}if(cash<60){toast('د تېلو ډکولو لپاره $60 ته اړتیا ده.');return;}cash-=60;vehicleFuel=100;document.getElementById('cash').textContent=cash;fuelLabel.textContent='تېل: 100%';toast('د وسایطو ټانک ډک شو؛ $60 ورکړل شول.');saveGame(true);beep(620,.18);}
+const fuelBtn=document.createElement('button');fuelBtn.textContent='د تېلو پمپ';fuelBtn.onclick=refuelVehicle;document.getElementById('buttons').appendChild(fuelBtn);
+const conditionLabel=document.createElement('div');conditionLabel.style.cssText='position:absolute;top:104px;left:12px;background:#101820cc;color:#fff;padding:6px 10px;border-radius:8px;font:bold 13px sans-serif;z-index:5';conditionLabel.textContent='د وسیلې حالت: 100%';root.appendChild(conditionLabel);
+function repairVehicle(){const pos=inCar?(activeVehicle==='bike'?bike:activeVehicle==='plane'?plane:car).position:player.position;if(pos.distanceTo(garageMarker.position)>12){toast('د وسیلې د ترمیم لپاره ګراج ته ورشه.');return;}if(vehicleCondition>=100){toast('وسیله دې سالمه ده.');return;}if(cash<120){toast('د بشپړ ترمیم لپاره $120 ته اړتیا ده.');return;}cash-=120;vehicleCondition=100;document.getElementById('cash').textContent=cash;conditionLabel.textContent='د وسیلې حالت: 100%';toast('وسیله په ګراج کې بشپړه ترمیم شوه؛ $120 ورکړل شول.');saveGame(true);beep(520,.2);}
+const repairBtn=document.createElement('button');repairBtn.textContent='د وسیلې ترمیم';repairBtn.onclick=repairVehicle;document.getElementById('buttons').appendChild(repairBtn);
+// Local services and optional side objectives.
+function interactLocation(){
+ const p=inCar?(activeVehicle==='bike'?bike:activeVehicle==='plane'?plane:car).position:player.position;
+ if(p.distanceTo(clinicMarker.position)<9){if(cash>=40&&playerHp<100){cash-=40;playerHp=100;document.getElementById('cash').textContent=cash;document.getElementById('health').textContent='100';toast('کلینیک: روغتیا دې بشپړه شوه، $40 ورکړل شول.');saveGame(true);}else toast(playerHp>=100?'روغتیا دې بشپړه ده.':'د درملنې لپاره $40 ته اړتیا ده.');return;}
+ if(p.distanceTo(garageMarker.position)<10){if(cash>=100&&(playerHp<100||ammo<120)){cash-=100;playerHp=Math.min(100,playerHp+35);ammo=Math.min(120,ammo+25);document.getElementById('cash').textContent=cash;document.getElementById('health').textContent=playerHp;ammoLabel.textContent=ammo;toast('ګراج: روغتیا +35 او مرمۍ +25؛ $100 ورکړل شول.');saveGame(true);}else toast(cash<100?'د خدمت لپاره $100 ته اړتیا ده.':'روغتیا او مهمات دې بشپړ دي.');return;}
+ if(p.distanceTo(farmMarker.position)<10){if(!businessIncome&&cash>=300){cash-=300;businessIncome=50;document.getElementById('cash').textContent=cash;document.getElementById('biz').textContent='۱';toast('فارم دې واخیست؛ هره دقیقه $50 عاید!');saveGame(true);}else toast(businessIncome?'ستا فارم فعال دی.':'د فارم اخیستو لپاره $300 ته اړتیا ده.');return;}
+ if(p.distanceTo(safehouseMarker.position)<10){if(cash>=25&&(playerHp<100||ammo<120)){cash-=25;playerHp=100;ammo=120;document.getElementById('cash').textContent=cash;document.getElementById('health').textContent=playerHp;ammoLabel.textContent=ammo;toast('خوندي کور: روغتیا او مرمۍ بشپړې شوې؛ $25 ورکړل شول.');saveGame(true);}else toast(cash<25?'د خوندي کور خدمت $25 دی.':'روغتیا او مرمۍ دې بشپړې دي.');return;}
+ toast('کلینیک، ګراج، فارم یا خوندي کور ته نږدې شه.');
+}
+const interactBtn=document.createElement('button');interactBtn.textContent='تعامل';interactBtn.onclick=interactLocation;document.getElementById('buttons').appendChild(interactBtn);
+// Offline survival needs: hunger and thirst decline over time; market supplies restore them.
+let hunger=100, thirst=100, lastSurvivalTick=performance.now();
+const supplyStall=new THREE.Group();
+const stallBase=new THREE.Mesh(new THREE.BoxGeometry(4.5,2.2,3),mat(0x8a5731));stallBase.position.y=1.1;supplyStall.add(stallBase);
+const stallRoof=new THREE.Mesh(new THREE.BoxGeometry(5.2,.35,3.7),mat(0xb84a38));stallRoof.position.y=2.45;supplyStall.add(stallRoof);
+supplyStall.position.set(-112,0,-18);scene.add(supplyStall);
+const supplyMarker=new THREE.Mesh(new THREE.TorusGeometry(3,.16,8,24),mat(0xe9c65b));supplyMarker.rotation.x=Math.PI/2;supplyMarker.position.set(-112,.2,-18);scene.add(supplyMarker);
+function updateSurvival(){
+ const now=performance.now();
+ if(now-lastSurvivalTick>=30000){const ticks=Math.floor((now-lastSurvivalTick)/30000);lastSurvivalTick+=ticks*30000;hunger=Math.max(0,hunger-ticks*2);thirst=Math.max(0,thirst-ticks*3);
+  if(hunger===0||thirst===0){playerHp=Math.max(0,playerHp-ticks*2);document.getElementById('health').textContent=Math.round(playerHp);if(playerHp===0)respawnPlayer();}
+  document.getElementById('hunger').textContent=hunger;document.getElementById('thirst').textContent=thirst;
+ }
+}
+function buySupplies(){const p=inCar?(activeVehicle==='bike'?bike:activeVehicle==='plane'?plane:car).position:player.position;
+ if(p.distanceTo(supplyStall.position)>12){toast('د خوراک او اوبو لپاره د بازار غرفې ته ورشه.');return;}
+ if(cash<40){toast('د خوراک او اوبو لپاره $40 ته اړتیا ده.');return;}
+ cash-=40;hunger=100;thirst=100;document.getElementById('cash').textContent=cash;document.getElementById('hunger').textContent=hunger;document.getElementById('thirst').textContent=thirst;toast('خوراک او اوبه دې واخیستل؛ لوږه او تنده ختمه شوه.');saveGame(true);beep(540,.16);
+}
+const suppliesBtn=document.createElement('button');suppliesBtn.textContent='خوراک او اوبه';suppliesBtn.onclick=buySupplies;document.getElementById('buttons').appendChild(suppliesBtn);
+// Offline wardrobe/custom outfit system: distinct from vehicle repair, fuel and survival.
+const wardrobeMarker=new THREE.Group();
+const wardrobeBase=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.8,.45,12),mat(0x8b6a3b));wardrobeBase.position.y=.25;wardrobeMarker.add(wardrobeBase);
+const wardrobeSign=new THREE.Mesh(new THREE.BoxGeometry(2.8,2.2,.25),mat(0x263b50));wardrobeSign.position.set(0,2,0);wardrobeMarker.add(wardrobeSign);
+const wardrobeText=new THREE.Mesh(new THREE.BoxGeometry(2.1,.45,.08),mat(0xe8c76a));wardrobeText.position.set(0,2,.18);wardrobeMarker.add(wardrobeText);
+wardrobeMarker.position.set(-8,0,14);scene.add(wardrobeMarker);
+const outfits=[{name:'اصلي لباس',color:0x17283b,price:0},{name:'د صحرايي جنګیالي لباس',color:0x6b5635,price:150},{name:'تور رسمي لباس',color:0x17191f,price:250},{name:'طلایي مشر لباس',color:0x8b6825,price:400}];
+let outfitIndex=0;
+function applyOutfit(index){outfitIndex=Math.max(0,Math.min(outfits.length-1,index));body.material.color.setHex(outfits[outfitIndex].color);}
+function changeOutfit(){if(player.position.distanceTo(wardrobeMarker.position)>13){toast('د لباس بدلولو لپاره خپل خوندي کور ته ورشه.');return;}const next=(outfitIndex+1)%outfits.length, item=outfits[next];if(cash<item.price){toast(`د ${item.name} لپاره $${item.price} ته اړتیا ده.`);return;}cash-=item.price;document.getElementById('cash').textContent=cash;applyOutfit(next);toast(`نوی لباس: ${item.name}؛ $${item.price}`);saveGame(true);beep(680,.18);}
+const wardrobeBtn=document.createElement('button');wardrobeBtn.textContent='لباس بدلول';wardrobeBtn.onclick=changeOutfit;document.getElementById('buttons').appendChild(wardrobeBtn);
+// Build 4.5: nearby civilian conversations add a lightweight world-interaction layer.
+const civilianTalkLines=[['بازار کې نن ګڼه ګوڼه ده.','د ښار په شمال کې د تېلو پمپ شته.','له مافیايي جګړو ځان ساته!'],['زما کور د ختیځ کلي خواته دی.','پولیس اوس د ښار ګزمه کوي.','د روغتون کلینیک د خلکو مرسته کوي.'],['MAIHAN، ښار امن ته اړتیا لري.','د بانک شاوخوا پام کوه.','ستا ملګری وفادار ښکاري.']];
+const talkBtn=document.createElement('button');talkBtn.textContent='له خلکو سره خبرې';talkBtn.onclick=()=>{const pos=inCar?(activeVehicle==='bike'?bike:activeVehicle==='plane'?plane:car).position:player.position;let nearest=null,dist=9;for(const c of civilians){const d=c.mesh.position.distanceTo(pos);if(d<dist){dist=d;nearest=c;}}if(!nearest){toast('د خبرو لپاره یوه ملکي کس ته نږدې ورشه.');return;}const lines=civilianTalkLines[nearest.mood];cinematic('د ښار اوسېدونکی',lines[Math.floor(Math.random()*lines.length)],3600);nearest.mesh.lookAt(pos.x,0,pos.z);nearest.chatAt=performance.now();};document.getElementById('buttons').appendChild(talkBtn);
+const progressBtn=document.createElement('button');progressBtn.textContent='د پرمختګ راپور';progressBtn.onclick=()=>toast(`اصلي ماموریت: ${missionStage}/5 | پټ اسناد: ${intelFound}/5 | څارنې: ${contractsDone}/3 | مات شوي دښمنان: ${defeated} | د وسیلې حالت: ${Math.round(vehicleCondition)}% | مسابقې: ${raceWins} | غوره وخت: ${raceBest?raceBest.toFixed(1)+' ثانیې':'—'} | ژغورل شوي ملکي کسان: ${civiliansRescued}/3 | رتبه: ${playerLevel} | XP: ${playerXP} | پیسې: $${cash}`);document.getElementById('buttons').appendChild(progressBtn);
+const checkpointBtn=document.createElement('button');checkpointBtn.textContent='خوندي ځای';checkpointBtn.onclick=()=>{const p=inCar?(activeVehicle==='bike'?bike:activeVehicle==='plane'?plane:car).position:player.position;checkpoint={x:p.x,y:0,z:p.z};saveGame(true);toast('دا ځای ستا نوی خوندي مرکز شو.');};document.getElementById('buttons').appendChild(checkpointBtn);
+
+// Mission map overlay uses a compact textual destination list.
+document.getElementById('map').onclick=()=>{const m=document.getElementById('minimap');m.style.display=m.style.display==='block'?'none':'block';};
+// Pause and sound controls for mobile play.
+let gamePaused=false;
+document.getElementById('pause').onclick=()=>{gamePaused=!gamePaused;document.getElementById('pause').textContent=gamePaused?'بیا پیل':'درول';toast(gamePaused?'لوبه ودرول شوه.':'لوبه بیا پیل شوه.');};
+document.getElementById('sound').onclick=()=>{soundEnabled=!soundEnabled;if(!soundEnabled&&'speechSynthesis'in window)speechSynthesis.cancel();document.getElementById('sound').textContent=soundEnabled?'غږ: فعال':'غږ: بند';toast(soundEnabled?'غږ فعال شو.':'غږ بند شو.');};
+addEventListener('keydown',e=>{if(e.key.toLowerCase()==='p'){gamePaused=!gamePaused;document.getElementById('pause').textContent=gamePaused?'بیا پیل':'درول';}});
+// Procedural sound effects via Web Audio; starts only after user interaction.
+let audioCtx=null, soundEnabled=true;function beep(freq=220,duration=.08){if(!soundEnabled)return;try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=freq;g.gain.setValueAtTime(.05,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+duration)}catch{}}
+
+// --- Local save + optional WebSocket multiplayer connection ---
+const onlinePeers = new Map();
+let socket = null;
+let onlineId = null;
+let raceActive=false, raceIndex=0, raceStartedAt=0, raceBest=0, raceWins=0;
+let deliveriesDone=0, deliveryState='idle', deliveryDeadline=0;
+let playerXP=0, playerLevel=1;
+function addXP(amount){const old=playerLevel;playerXP=Math.min(99999999,playerXP+amount);playerLevel=Math.min(50,1+Math.floor(playerXP/100));document.getElementById('playerXP').textContent=playerXP%100;document.getElementById('xpNext').textContent=100;document.getElementById('playerLevel').textContent=playerLevel;if(playerLevel>old){playerHp=Math.min(100,playerHp+20);ammo=Math.min(999,ammo+10);document.getElementById('health').textContent=Math.round(playerHp);ammoLabel.textContent=ammo;toast(`نوی رتبه ${playerLevel}! +20 روغتیا او +10 مرمۍ`);beep(920,.3);} }
+
+// Build 4.1: scripted 20-chapter offline campaign with dialogue beats and combat encounters.
+const mafiaJobs=[
+ ['د ګودام ساتنه','د ګودام دروازې ته ورشه او د ساتونکي راپور واوره.',[-145,0,-92],180,45,'dialogue','ملګری: ګودام کې څه خوځښت شته. MAIHAN: لومړی وضعیت معلوموو.'],
+ ['د پیغام رسول','د زاړه ښار اړیکه‌نیونکي ته پیغام ورسوه.',[118,0,34],200,50,'delivery','ملګری: پیغام باید خوندي ورسېږي. MAIHAN: زه یې پخپله سپارم.'],
+ ['د موټر موندل','په بازار کې ورک شوی موټر پیدا کړه؛ د سیالې ډلې ساتونکي مات کړه.',[-12,0,176],220,55,'combat','ملګری: موټر د سیالې ډلې په لاس کې دی. MAIHAN: لاره به خلاصه کړو.'],
+ ['د پټنځای څارنه','د غره پټنځای ته ورشه او د نښې تر څنګ درېږه.',[174,0,148],240,60,'scout','ملګری: له لرې یې وڅاره. MAIHAN: بې‌ځایه جګړه نه کوو.'],
+ ['د حسابونو کتاب','د فارم دفتر ته ورشه او د حسابونو کتاب ترلاسه کړه.',[132,0,92],260,65,'dialogue','MAIHAN: دا حسابونه د ډلې د راتلونکي راز دی.'],
+ ['د ملګري ساتنه','د ملګري ټاکلي ځای ته ورشه او درې بریدګر مات کړه.',[-188,0,-145],280,70,'combat','ملګری: زه دلته بند پاتې یم! MAIHAN: راورسېدم؛ ځان وساته.'],
+ ['د پل کتنه','د ټاپو پل ته ورشه؛ د لارې په سر کې ساتونکي له منځه یوسه.',[205,0,-112],300,75,'combat','ملګری: پل تړل شوی. MAIHAN: ساتونکي به لاره پرېږدي.'],
+ ['د سامان راټولول','د بازار د زېرمتون نښه پیدا کړه.',[-82,0,202],320,80,'pickup','ملګری: توکي په زېرمتون کې دي. MAIHAN: ژر یې اخلم.'],
+ ['د پټ ملاقات','د ښار لوېدیځې نښې ته ورشه او د اړیکې کس خبرې واوره.',[-210,0,18],340,85,'dialogue','اړیکه‌نیونکی: سیالان د ښار پر لور راځي. MAIHAN: خلک به خوندي ساتو.'],
+ ['د کاروان لارښود','د شمالي لارې درې تمځایونه په ترتیب وګوره.',[12,0,-218],360,90,'route','ملګری: کاروان ستا لارښوونې ته منتظر دی.'],
+ ['د خوندي کور پلټنه','د زړې ودانۍ انګړ ته ورشه او پټ اسناد پیدا کړه.',[72,0,-194],380,95,'pickup','MAIHAN: دا اسناد باید خوندي وساتو.'],
+ ['د سوداګرۍ تړون','د بند بازار غرفې ته ورشه او د تړون ځای تایید کړه.',[-118,0,122],400,100,'dialogue','ملګری: دا تړون د خلکو لپاره کار پیدا کوي.'],
+ ['د سیالې ډلې خبرې','د سیالې ډلې د مشر ځای ته ورشه او د هغه ساتونکي مات کړه.',[218,0,28],420,105,'boss','سیال مشر: دلته ستا ځای نشته! MAIHAN: دا شخړه باید پای ته ورسېږي.'],
+ ['د موټرو کتار','د موټرو تمځای ته ورشه او درې موټرونه وپلټه.',[-32,0,-168],440,110,'scout','ملګری: د موټرو کتار کې نښه شته.'],
+ ['د غرونو لاره','د غره لوړې پوستې ته ورشه او د لارې ساتونکي مات کړه.',[188,0,-202],460,115,'combat','MAIHAN: له دې لارې ښار ته لاسرسی لري.'],
+ ['د اسنادو سپارل','اسناد د ښار مرکزي دفتر ته ورسوه.',[34,0,118],480,120,'delivery','ملګری: اسناد خوندي دي. MAIHAN: اوس یې سم لاس ته سپارو.'],
+ ['د ټاپو څارنه','د ټاپو ختیځې نښې ته ورشه او ساحه وڅاره.',[238,0,-172],500,125,'scout','ملګری: د ټاپو پر لور حرکت وینو.'],
+ ['د شتمنۍ ارزونه','د ماڼۍ مخې ته ورشه او د مشر د ساتونکو له ډلې تېر شه.',[-66,0,226],520,130,'combat','MAIHAN: د ماڼۍ دفاع پیاوړې ده. ملګری: زه ستا شا ساتم.'],
+ ['د وروستي تړون چمتووالی','د باس ماڼۍ ته ورشه او وروستی پړاو پیل کړه.',[-65,0,58],550,140,'boss','ملګری: دا وروستۍ شپه ده. MAIHAN: زموږ کیسه به نن بدله شي.'],
+ ['د کورنۍ د مشر شورا','د مرکزي دفتر شورا ته ورشه؛ د ډلې راتلونکی وټاکه.',[0,0,0],700,180,'final','ملګری: هر څه ستا پرېکړې ته ګوري. MAIHAN: ښار به له وېرې خلاصوو.']
+] .map((m,i)=>{const pos=new THREE.Vector3(...m[2]);const needsReturn=['pickup','dialogue','delivery'].includes(m[5]);const dx=[1,-1,1,-1][i%4]*32,dz=[1,1,-1,-1][i%4]*24;return {id:i+1,name:m[0],hint:m[1],pos,destination:needsReturn?new THREE.Vector3(Math.max(-220,Math.min(220,pos.x+dx)),0,Math.max(-220,Math.min(220,pos.z+dz))):null,cash:m[3],xp:m[4],kind:m[5],dialogue:m[6]};});
+let mafiaJobIndex=0, mafiaJobActive=false, mafiaJobDone=[], mafiaJobGuards=[], mafiaJobGuardCount=0, mafiaJobBeat=0;
+const jobMarker=new THREE.Group();
+const jobRing=new THREE.Mesh(new THREE.TorusGeometry(3,.28,8,24),new THREE.MeshStandardMaterial({color:0xffc84b,emissive:0x674000}));jobRing.rotation.x=Math.PI/2;jobRing.position.y=.25;jobMarker.add(jobRing);
+const jobPillar=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,5,8),new THREE.MeshStandardMaterial({color:0xffd45e,emissive:0x8a5a00}));jobPillar.position.y=2.8;jobMarker.add(jobPillar);scene.add(jobMarker);jobMarker.visible=false;
+let cinemaTimer=0,cinemaState=null;
+let currentSpeech=null;
+function speakScene(speaker,line){
+ if(!soundEnabled||!('speechSynthesis' in window))return;
+ try{speechSynthesis.cancel();const utter=new SpeechSynthesisUtterance(`${speaker}. ${line}`);utter.lang='ps-AF';utter.rate=.88;utter.pitch=.88;utter.volume=.85;
+ const voices=speechSynthesis.getVoices();const voice=voices.find(v=>/^ps/i.test(v.lang))||voices.find(v=>/^fa/i.test(v.lang))||voices.find(v=>/^ur/i.test(v.lang));if(voice)utter.voice=voice;
+ currentSpeech=utter;speechSynthesis.speak(utter);}catch{}
+}
+function cinematic(speaker,line,duration=4200){const box=document.getElementById('cinema');document.getElementById('cinemaSpeaker').textContent=speaker;document.getElementById('cinemaLine').textContent=line;box.style.display='block';box.style.animation='cinemaIn .45s ease-out';cinemaState={start:performance.now(),until:performance.now()+duration,focus:null};speakScene(speaker,line);clearTimeout(cinemaTimer);cinemaTimer=setTimeout(()=>{box.style.display='none';cinemaState=null;if('speechSynthesis' in window)speechSynthesis.cancel();},duration);}
+// Cinematic camera language: establishing wide shot, slow orbit, then close approach.
+function updateCinematicCamera(focus){if(!cinemaState)return false;const now=performance.now();if(now>=cinemaState.until){cinemaState=null;return false;}const t=(now-cinemaState.start)/Math.max(1,cinemaState.until-cinemaState.start);const radius=t<.35?22:t<.72?15:9;const a=t*Math.PI*1.25;const desired=new THREE.Vector3(focus.x+Math.sin(a)*radius,focus.y+(t<.35?10:6),focus.z+Math.cos(a)*radius);camera.position.lerp(desired,.055);camera.lookAt(focus.x,focus.y+1.4,focus.z);return true;}
+function showMafiaJob(){if(mafiaJobIndex>=mafiaJobs.length){toast('د BIG SMOKE ټول ۲۰ کیسه‌ییز ماموریتونه بشپړ شول!');cinematic('MAIHAN','د ښار راتلونکی اوس د خلکو په لاس کې دی.',5000);return;}const j=mafiaJobs[mafiaJobIndex];const phase=['pickup','dialogue','delivery'].includes(j.kind)?(mafiaPickupReady?'دوهم پړاو: توکی خوندي ځای ته ورسوه.':'لومړی پړاو: نښې ته ورشه او د تعامل تڼۍ ووهه.'):j.kind==='route'?'درې تمځایونه په ترتیب بشپړ کړه.':j.kind==='scout'?'ساحه وڅاره او نښې ته ورسېږه.':'ساتونکي او مشر مات کړه.';toast(`${j.id}/20: ${j.name} — ${phase} انعام: $${j.cash} او ${j.xp} XP`);}
+function clearJobGuards(){for(const e of mafiaJobGuards){if(e.alive){e.alive=false;e.mesh.visible=false;}}mafiaJobGuards=[];}
+function spawnJobGuards(j){
+ clearJobGuards();mafiaJobGuardCount=0;
+ if(!['combat','boss','final'].includes(j.kind))return;
+ // Final chapter: three visually distinct faction leaders must be defeated.
+ const finalLeaders=j.kind==='final';
+ const count=finalLeaders?3:(j.kind==='boss'?1:3);
+ const factions=[
+  {name:'د اوسپنې ډلې مشر',color:0x6f2630,trim:0xe0b34c,hp:260},
+  {name:'د سیوري ډلې مشر',color:0x202b46,trim:0x63a6bd,hp:245},
+  {name:'د غرونو ډلې مشر',color:0x3d5734,trim:0xc4c78a,hp:280}
+ ];
+ for(let i=0;i<count;i++){
+  const leader=finalLeaders||(j.kind==='boss');
+  const faction=factions[i%factions.length];
+  const g=new THREE.Group();
+  const body=new THREE.Mesh(new THREE.CapsuleGeometry(leader?.68:.48,leader?1.05:.8,5,10),mat(leader?faction.color:0x71302c));body.position.y=leader?1.48:1.15;g.add(body);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(leader?.43:.34,14,12),mat(0x9c684a));head.position.y=leader?2.58:2.1;g.add(head);
+  if(leader){
+   const shoulder=new THREE.Mesh(new THREE.BoxGeometry(1.55,.22,.78),mat(faction.trim));shoulder.position.set(0,1.92,0);g.add(shoulder);
+   const badge=new THREE.Mesh(new THREE.OctahedronGeometry(.24),mat(faction.trim));badge.position.set(0,1.55,.69);g.add(badge);
+   const marker=new THREE.Mesh(new THREE.ConeGeometry(.16,.42,6),mat(faction.trim));marker.position.y=3.12;g.add(marker);
+  }
+  g.position.set(j.pos.x+(i-(count-1)/2)*7,0,j.pos.z+10+(i%2)*4);scene.add(g);
+  const enemy={mesh:g,hp:leader?faction.hp:90,alive:true,attackWait:0,boss:leader,jobGuard:true,factionLeader:finalLeaders?faction.name:null};
+  enemies.push(enemy);mafiaJobGuards.push(enemy);
+ }
+ if(finalLeaders)cinematic('د مافیا درې مشران','د اوسپنې، سیوري او غرونو ډلې مشران یوځای راټول شوي دي. MAIHAN: نن به د ښار د وېرې واکمني ختمېږي!',6500);
+}
+let mafiaObjectiveProgress=0, mafiaDeliveryEnd=0, mafiaPickupReady=false;
+const mafiaInteractBtn=document.createElement('button');mafiaInteractBtn.textContent='ماموریت: تعامل / توکی اخیستل';
+mafiaInteractBtn.onclick=()=>{if(!mafiaJobActive)return;const j=mafiaJobs[mafiaJobIndex];const pos=inCar?(activeVehicle==='bike'?bike:activeVehicle==='plane'?plane:car).position:player.position;if(['pickup','dialogue','delivery'].includes(j.kind)&&!mafiaPickupReady&&pos.distanceTo(j.pos)<10){mafiaPickupReady=true;jobMarker.position.copy(j.destination);cinematic(j.kind==='dialogue'?'اړیکه‌نیونکی':'MAIHAN',j.kind==='dialogue'?'خبرتیا ترلاسه شوه؛ اوس یې خوندي دفتر ته ورسوه.':'توکی ترلاسه شو؛ اوس یې خوندي ځای ته ورسوه.',3200);toast('لومړی پړاو بشپړ شو؛ اوس نوې نښې ته لاړ شه.');}else if(['pickup','dialogue','delivery'].includes(j.kind)&&mafiaPickupReady&&pos.distanceTo(j.destination)<10){toast('د سپارلو ځای ته ورسېدې؛ ماموریت بشپړېږي.');}else toast('د تعامل لپاره د ماموریت نښې ته نږدې ورشه.');};document.getElementById('buttons').appendChild(mafiaInteractBtn);
+function acceptMafiaJob(){if(mafiaJobActive){showMafiaJob();return;}if(mafiaJobIndex>=mafiaJobs.length){showMafiaJob();return;}const j=mafiaJobs[mafiaJobIndex];mafiaJobActive=true;mafiaObjectiveProgress=0;mafiaPickupReady=false;mafiaDeliveryEnd=j.kind==='delivery'?performance.now()+90000:0;jobMarker.position.copy(j.pos);jobMarker.visible=true;spawnJobGuards(j);cinematic('MAIHAN',j.dialogue,5200);showMafiaJob();saveGame(true);}
+const mafiaBoardBtn=document.createElement('button');mafiaBoardBtn.textContent='۲۰ مافیا ماموریتونه';mafiaBoardBtn.onclick=()=>{if(mafiaJobActive){showMafiaJob();return;}acceptMafiaJob();};document.getElementById('buttons').appendChild(mafiaBoardBtn);
+function updateMafiaJobs(){if(!mafiaJobActive||mafiaJobIndex>=mafiaJobs.length)return;const j=mafiaJobs[mafiaJobIndex],pos=inCar?(activeVehicle==='bike'?bike:activeVehicle==='plane'?plane:car).position:player.position;jobMarker.rotation.y+=.018;const dist=pos.distanceTo(j.pos),guardsAlive=mafiaJobGuards.some(e=>e.alive);let ready=false;
+ if(j.kind==='route'){const checkpoints=[j.pos,new THREE.Vector3(j.pos.x,0,j.pos.z+12),new THREE.Vector3(j.pos.x+12,0,j.pos.z)];if(dist<9&&mafiaObjectiveProgress===0){mafiaObjectiveProgress=1;toast('لومړی تمځای تایید شو: ۱/۳');}if(mafiaObjectiveProgress===1&&pos.distanceTo(checkpoints[1])<7){mafiaObjectiveProgress=2;toast('دوهم تمځای تایید شو: ۲/۳');}if(mafiaObjectiveProgress===2&&pos.distanceTo(checkpoints[2])<7){mafiaObjectiveProgress=3;toast('درې واړه تمځایونه بشپړ شول.');}ready=mafiaObjectiveProgress>=3;}
+ else if(['pickup','dialogue','delivery'].includes(j.kind))ready=mafiaPickupReady&&pos.distanceTo(j.destination)<9;
+ else ready=dist<9&&!guardsAlive;
+ if(j.kind==='delivery'&&mafiaDeliveryEnd&&performance.now()>mafiaDeliveryEnd){mafiaJobActive=false;jobMarker.visible=false;clearJobGuards();mafiaPickupReady=false;toast('د سپارلو وخت ختم شو؛ ماموریت بیا پیل کړه.');return;}
+ if(ready&&!guardsAlive){mafiaJobActive=false;jobMarker.visible=false;clearJobGuards();mafiaJobDone.push(j.id);cash+=j.cash;document.getElementById('cash').textContent=cash;addXP(j.xp);cinematic(j.id===20?'MAIHAN':'ملګری',`ماموریت ${j.id}/20 بشپړ شو: ${j.name}. انعام $${j.cash} او ${j.xp} XP.`,4800);mafiaJobIndex++;mafiaObjectiveProgress=0;mafiaPickupReady=false;saveGame(true);if(mafiaJobIndex===20)cinematic('MAIHAN','ټول شل ماموریتونه بشپړ شول. ښار د نوي فصل پر لور ځي.',6500);}}
+
+// Build 3.7: offline civilian rescue side-activity (separate from combat, races and courier work).
+const rescueSites=[new THREE.Vector3(-178,0,72),new THREE.Vector3(92,0,-168),new THREE.Vector3(188,0,-42)];
+const rescuePeople=[];
+for(let i=0;i<rescueSites.length;i++){
+ const npc=new THREE.Group();
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.43,.72,4,8),mat(0x2d8b78));torso.position.y=1.15;npc.add(torso);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.34,12,10),mat(0xb9825b));head.position.y=2.08;npc.add(head);
+ const beacon=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,3.5,8),new THREE.MeshStandardMaterial({color:0x4ce0b0,emissive:0x145c43}));beacon.position.y=3.8;npc.add(beacon);
+ npc.position.copy(rescueSites[i]);scene.add(npc);rescuePeople.push({mesh:npc,rescued:false});
+}
+let civiliansRescued=0;
+function rescueCivilian(){
+ const pos=inCar?(activeVehicle==='bike'?bike:activeVehicle==='plane'?plane:car).position:player.position;
+ const target=rescuePeople.find(r=>!r.rescued&&pos.distanceTo(r.mesh.position)<9);
+ if(!target){toast('د ژغورنې لپاره د شنې نښې لرونکي کس ترڅنګ ورشه.');return;}
+ target.rescued=true;target.mesh.visible=false;civiliansRescued++;cash+=250;addXP(60);
+ document.getElementById('cash').textContent=cash;
+ toast(`ملکي کس وژغورل شو! +$250؛ ژغورل شوي: ${civiliansRescued}/3`);
+ if(civiliansRescued===3)toast('د ژغورنې ټول درې ماموریتونه بشپړ شول!');
+ saveGame(true);beep(760,.22);
+}
+const rescueBtn=document.createElement('button');rescueBtn.textContent='ملکي کس ژغورل';rescueBtn.onclick=rescueCivilian;document.getElementById('buttons').appendChild(rescueBtn);
+const saved = (()=>{try{return JSON.parse(localStorage.getItem('lp3d_save')||'null')}catch{return null}})();
+if(saved && Number.isFinite(saved.mafiaJobIndex)){mafiaJobIndex=Math.max(0,Math.min(20,saved.mafiaJobIndex));mafiaJobActive=!!saved.mafiaJobActive&&mafiaJobIndex<20;mafiaJobDone=Array.isArray(saved.mafiaJobDone)?saved.mafiaJobDone.filter(n=>Number.isInteger(n)&&n>=1&&n<=20):[];if(mafiaJobActive){jobMarker.position.copy(mafiaJobs[mafiaJobIndex].pos);jobMarker.visible=true;}}
+if(saved && saved.player && Array.isArray(saved.player) && saved.player.length===3 && saved.player.every(Number.isFinite) && Math.abs(saved.player[0])<=10000 && Math.abs(saved.player[2])<=10000 && Math.abs(saved.player[1])<=1000){
+  player.position.set(saved.player[0],saved.player[1],saved.player[2]);
+  if(['car','bike','plane'].includes(saved.activeVehicle)){activeVehicle=saved.activeVehicle;const savedRide=activeVehicle==='bike'?bike:activeVehicle==='plane'?plane:car;savedRide.position.copy(player.position);inCar=!!saved.inCar;document.getElementById('vehicle').textContent=inCar?activeVehicle.toUpperCase():'ON FOOT';}
+  if(Number.isFinite(saved.vehicleFuel))vehicleFuel=Math.max(0,Math.min(100,saved.vehicleFuel));
+  if(Number.isFinite(saved.outfitIndex)){outfitIndex=Math.max(0,Math.min(outfits.length-1,saved.outfitIndex));applyOutfit(outfitIndex);}
+  if(Number.isFinite(saved.vehicleCondition))vehicleCondition=Math.max(0,Math.min(100,saved.vehicleCondition));
+  if(Number.isFinite(saved.hunger))hunger=Math.max(0,Math.min(100,saved.hunger));if(Number.isFinite(saved.thirst))thirst=Math.max(0,Math.min(100,saved.thirst));document.getElementById('hunger').textContent=hunger;document.getElementById('thirst').textContent=thirst;
+  cash = Number.isFinite(saved.cash)?Math.max(0,Math.min(saved.cash,999999999)):cash;
+  if(Number.isFinite(saved.health)) playerHp=Math.max(1,Math.min(100,saved.health));
+  if(Number.isFinite(saved.ammo)) ammo=Math.max(0,Math.min(999,saved.ammo));
+  if(typeof saved.completed==='boolean') completed=saved.completed;
+  if(Number.isFinite(saved.defeated)) defeated=Math.max(0,Math.min(5,saved.defeated));
+  // Restore defeated rival gang members so saved mission progress remains playable.
+  for(let i=0;i<Math.min(defeated,5);i++){enemies[i].alive=false;enemies[i].mesh.visible=false;}
+  if(saved.bossDefeated===true){bossEnemy.alive=false;bossEnemy.mesh.visible=false;missionStage=5;completed=true;}
+  if(Number.isFinite(saved.bossHealth))bossEnemy.hp=Math.max(0,Math.min(300,saved.bossHealth));
+  if(bossEnemy.hp<=0){bossEnemy.alive=false;bossEnemy.mesh.visible=false;missionStage=5;completed=true;}
+  if(Number.isFinite(saved.missionStage)) missionStage=Math.max(1,Math.min(5,saved.missionStage));
+  if(Number.isFinite(saved.mafiaJobIndex))mafiaJobIndex=Math.max(0,Math.min(20,saved.mafiaJobIndex));
+  mafiaJobDone=Array.isArray(saved.mafiaJobDone)?saved.mafiaJobDone.filter(Number.isFinite):[];
+  if(saved.mafiaJobActive&&mafiaJobIndex<mafiaJobs.length){mafiaJobActive=true;jobMarker.position.copy(mafiaJobs[mafiaJobIndex].pos);jobMarker.visible=true;spawnJobGuards(mafiaJobs[mafiaJobIndex]);}
+  // Boss defeat is the authoritative end-state; an older/inconsistent stage cannot revive it.
+  if(saved.bossDefeated===true || bossEnemy.hp<=0){missionStage=5;completed=true;}
+  if(Array.isArray(saved.checkpoint) && saved.checkpoint.length===3 && saved.checkpoint.every(Number.isFinite) && Math.abs(saved.checkpoint[0])<=240 && Math.abs(saved.checkpoint[2])<=240){checkpoint={x:saved.checkpoint[0],y:0,z:saved.checkpoint[2]};}
+  marker.visible=missionStage===2;
+  if(typeof saved.crateTaken==='boolean') crateTaken=saved.crateTaken;
+  if(typeof saved.medkitTaken==='boolean')medkitTaken=saved.medkitTaken;
+  if(medkitTaken){medkit.visible=false;medCross.visible=false;}
+  if(Number.isFinite(saved.businessIncome))businessIncome=Math.max(0,Math.min(50,saved.businessIncome));
+  if(Number.isFinite(saved.intelFound))intelFound=Math.max(0,Math.min(5,saved.intelFound));
+  if(Array.isArray(saved.contractsDone))saved.contractsDone.forEach((v,i)=>{if(contractTargets[i]&&v){contractTargets[i].done=true;contractTargets[i].mesh.visible=false;contractsDone++;}});
+  if(Array.isArray(saved.intelTaken))saved.intelTaken.forEach((v,i)=>{if(intelItems[i]&&v){intelItems[i].taken=true;intelItems[i].mesh.visible=false;}});
+  if(Number.isFinite(saved.wanted))wanted=Math.max(0,Math.min(5,saved.wanted));
+  if(Array.isArray(saved.rescuedCivilians))saved.rescuedCivilians.forEach((v,i)=>{if(v&&rescuePeople[i]){rescuePeople[i].rescued=true;rescuePeople[i].mesh.visible=false;civiliansRescued++;}});
+  if(Number.isFinite(saved.raceBest))raceBest=Math.max(0,saved.raceBest);if(Number.isFinite(saved.raceWins))raceWins=Math.max(0,Math.min(999999,saved.raceWins));if(Number.isFinite(saved.deliveriesDone))deliveriesDone=Math.max(0,Math.min(999999,saved.deliveriesDone));if(Number.isFinite(saved.playerXP)){playerXP=Math.max(0,Math.min(99999999,saved.playerXP));playerLevel=Math.min(50,1+Math.floor(playerXP/100));document.getElementById('playerLevel').textContent=playerLevel;document.getElementById('playerXP').textContent=playerXP%100;}if(Array.isArray(saved.rangeTargets)){saved.rangeTargets.forEach((hit,i)=>{if(hit&&rangeTargets[i]){rangeTargets[i].hit=true;rangeTargets[i].mesh.visible=false;rangeScore++;}})}
+  document.getElementById('wanted').textContent=wanted;
+  document.getElementById('biz').textContent=businessIncome?'۱':'0';
+  document.getElementById('cash').textContent=cash;
+  if(document.getElementById('health')) document.getElementById('health').textContent=playerHp;
+  if(typeof ammoLabel!=='undefined' && ammoLabel) ammoLabel.textContent=ammo;
+  if(crateTaken) crate.visible=false;
+  refreshMission();
+}
+function saveGame(quiet=false){
+  const ride=activeVehicle==='bike'?bike:activeVehicle==='plane'?plane:car;
+  const p=inCar?ride.position:player.position;
+  const data={mafiaJobIndex,mafiaJobActive,mafiaJobDone,player:[p.x,p.y,p.z],checkpoint:[checkpoint.x,checkpoint.y,checkpoint.z],cash,health:playerHp,ammo,completed,defeated,missionStage,crateTaken,medkitTaken,businessIncome,wanted,intelFound,intelTaken:intelItems.map(i=>i.taken),contractsDone:contractTargets.map(c=>c.done),bossDefeated:!bossEnemy.alive,activeVehicle,inCar,bossHealth:bossEnemy.hp,raceBest,raceWins,deliveriesDone,rangeTargets:rangeTargets.map(t=>t.hit),vehicleFuel,vehicleCondition,hunger,thirst,outfitIndex,weatherIndex,rescuedCivilians:rescuePeople.map(r=>r.rescued),version:'4.8'};
+  try{const encoded=JSON.stringify(data);if(encoded.length>12000)throw new Error('save too large');localStorage.setItem('lp3d_save',encoded);if(!quiet)toast('لوبه په همدې وسیله کې خوندي شوه.');}
+  catch{toast('دا براوزر د لوبې خوندي کول نه مني.');}
+}
+document.getElementById('save').onclick=()=>saveGame(false);
+document.getElementById('reset').onclick=()=>{if(!confirm('ټوله خوندي شوې لوبه پاکه او له سره پیل کړې؟'))return;try{localStorage.removeItem('lp3d_save')}catch{};location.reload();};
+let lastAutoSave=performance.now();
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame(true)});
+addEventListener('pagehide',()=>saveGame(true));
+
+
+function addOnlinePeer(id, q){
+  if(id===onlineId || !q || !Number.isFinite(q.x) || !Number.isFinite(q.z))return;
+  if(!onlinePeers.has(id)){
+    const avatar=new THREE.Mesh(new THREE.CapsuleGeometry(.5,1,4,8),mat(0x2b9c9c));
+    avatar.position.y=1.2;scene.add(avatar);onlinePeers.set(id,avatar);
+  }
+  const a=onlinePeers.get(id);
+  a.position.set(q.x,1.2,q.z);
+}
+
+function connectOnline(){
+  if(socket && socket.readyState===WebSocket.OPEN){socket.close();return;}
+  const endpoint=prompt('د خپل WebSocket سرور پته ولیکه (لکه wss://your-server.example):');
+  if(!endpoint)return;
+  try{
+    const u=new URL(endpoint);
+    if(u.protocol!=='wss:' && u.hostname!=='localhost' && u.hostname!=='127.0.0.1'){
+      toast('د عامه سرور لپاره خوندي wss:// پته وکاروه.');return;
+    }
+    socket=new WebSocket(endpoint);
+  }catch(e){toast('د سرور پته ناسمه ده.');return;}
+  onlinePeers.forEach(mesh=>scene.remove(mesh));onlinePeers.clear();
+  toast('آنلاین سرور سره د نښلېدو هڅه...');
+  socket.onopen=()=>{toast('آنلاین ریلې سره ونښلېدې؛ دا لا بشپړ ملټي‌پلیر نه دی.');};
+  socket.onmessage=(ev)=>{
+    let m;try{m=JSON.parse(ev.data)}catch{return;}
+    if(m.type==='welcome'){
+      onlineId=m.id;
+      toast('آنلاین پېژندپاڼه: '+onlineId);
+      (m.players||[]).forEach(peer=>addOnlinePeer(peer.id,peer.payload||{}));
+    }
+    if(m.type==='player_joined' && m.id!==onlineId){addOnlinePeer(m.id,{x:0,y:0,z:0});toast('یو نوی لوبغاړی آنلاین شو.');}
+    if(m.type==='move' && m.id!==onlineId){addOnlinePeer(m.id,m.payload||{});}
+    if(m.type==='player_left' && onlinePeers.has(m.id)){scene.remove(onlinePeers.get(m.id));onlinePeers.delete(m.id);}
+    if(m.type==='chat' && m.id!==onlineId){toast('ملګری: '+String((m.payload||{}).text||'').slice(0,80));}
+  };
+  socket.onerror=()=>toast('د آنلاین سرور اتصال کې ستونزه ده.');
+  socket.onclose=()=>{toast('آنلاین اتصال بند شو.');onlineId=null;};
+}
+document.getElementById('online').onclick=connectOnline;
+addEventListener('keydown',e=>{
+  if(e.key==='Enter' && socket && socket.readyState===WebSocket.OPEN){
+    const message=prompt('ملګري ته پیغام ولیکه:');
+    if(message && message.trim())try{socket.send(JSON.stringify({type:'chat',payload:{text:message.trim().slice(0,120)}}));}catch{toast('پیغام ونه لېږل شو.');}
+  }
+});
+let lastOnlineSend=0;
+let onlineFrame=0;
+function sendOnlinePosition(){
+  if(socket && socket.readyState===WebSocket.OPEN){
+    const ride=activeVehicle==='bike'?bike:activeVehicle==='plane'?plane:car;
+  const p=inCar?ride.position:player.position;
+    const now=performance.now();
+    if(now-lastOnlineSend<100)return;
+    lastOnlineSend=now;
+    try{socket.send(JSON.stringify({type:'move',payload:{x:p.x,y:p.y,z:p.z}}));}catch{toast('آنلاین معلومات ونه لېږل شول.');}
+  }
+}
+
+
+function respawnPlayer(){
+  playerHp=100;inCar=false;activeVehicle='car';player.position.set(checkpoint.x,0,checkpoint.z);car.position.set(checkpoint.x+4,0,checkpoint.z);
+  respawnUntil=performance.now()+2500;
+  document.getElementById('vehicle').textContent='ON FOOT';document.getElementById('health').textContent='100';
+  saveGame(true);toast('لوبغاړی وروستي خوندي ځای ته راستون شو؛ روغتیا بېرته ۱۰۰ شوه.');
+}
+// Offline vehicle time-trial: five checkpoints, timed run, cash prize and persistent record.
+const racePoints=[[-105, -105],[-145,-35],[-105,75],[-20,125],[85,105]];
+const raceGates=racePoints.map(([x,z],i)=>{const g=new THREE.Mesh(new THREE.TorusGeometry(4,.28,8,24),new THREE.MeshStandardMaterial({color:0x42d8df,emissive:0x124b55}));g.rotation.x=Math.PI/2;g.position.set(x,.5,z);g.visible=false;scene.add(g);return g;});
+function startRace(){if(raceActive){toast('د موټر مسابقه روانه ده؛ بلې نښې ته ورشه.');return;}raceActive=true;raceIndex=0;raceStartedAt=performance.now();raceGates.forEach((g,i)=>g.visible=i===0);toast('مسابقه پیل شوه! د آبي نښو له لارې موټر وچلوه.');}
+const raceBtn=document.createElement('button');raceBtn.textContent='د موټر مسابقه';raceBtn.onclick=startRace;document.getElementById('buttons').appendChild(raceBtn);
+// Offline shooting-range challenge: three physical targets, one reward per target.
+const rangeTargets=[];let rangeScore=0;
+for(let i=0;i<3;i++){const group=new THREE.Group();const post=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,2.2,8),mat(0x59452d));post.position.y=1.1;group.add(post);const plate=new THREE.Mesh(new THREE.CircleGeometry(.85,20),new THREE.MeshStandardMaterial({color:0xc84c3c,side:THREE.DoubleSide}));plate.position.y=2.15;group.add(plate);group.position.set(118+i*7,0,32);scene.add(group);rangeTargets.push({mesh:group,hit:false});}
+function useRange(){const p=inCar?(activeVehicle==='bike'?bike:activeVehicle==='plane'?plane:car).position:player.position;const t=rangeTargets.find(x=>!x.hit&&p.distanceTo(x.mesh.position)<9);if(!t){toast('د ډزو تمرین لپاره د تمرین میدان ته ورشه او هدف ته نږدې شه.');return;}t.hit=true;t.mesh.visible=false;rangeScore++;cash+=75;addXP(15);document.getElementById('cash').textContent=cash;toast(`هدف دې وویشت! ${rangeScore}/3؛ انعام +$75`);if(rangeScore===3)toast('د ډزو تمرین بشپړ شو! ټول انعام $225.');saveGame(true);}
+const rangeBtn=document.createElement('button');rangeBtn.textContent='د ډزو تمرین';rangeBtn.onclick=useRange;document.getElementById('buttons').appendChild(rangeBtn);
+// New offline courier contract: collect a parcel at the depot and deliver it before the deadline.
+const courierHub=new THREE.Vector3(-185,0,-145), parcelPoint=new THREE.Vector3(-150,0,-115), deliveryPoint=new THREE.Vector3(175,0,165);
+function makeCourierMarker(pos,color){const m=new THREE.Mesh(new THREE.OctahedronGeometry(2.1),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.35}));m.position.set(pos.x,2.4,pos.z);m.visible=false;scene.add(m);return m;}
+const parcelMarker=makeCourierMarker(parcelPoint,0xf5c542), dropMarker=makeCourierMarker(deliveryPoint,0x55e6a5);
+function courierPosition(){return inCar?(activeVehicle==='bike'?bike:activeVehicle==='plane'?plane:car).position:player.position;}
+function courierJob(){const pos=courierPosition();if(deliveryState==='idle'||deliveryState==='done'){if(pos.distanceTo(courierHub)>12){toast('د بار وړلو دندې د پیل لپاره د لوېدیځ بار وړلو مرکز ته ورشه.');return;}deliveryState='pickup';parcelMarker.visible=true;dropMarker.visible=false;deliveryDeadline=performance.now()+90000;toast('دنده پیل شوه: ژېړ بسته له نږدې نښې څخه واخله؛ ۹۰ ثانیې وخت لرې.');}
+else{toast(deliveryState==='pickup'?'لومړی ژېړه بسته واخله.':'شنې نښې ته ورشه او بسته ورسوه.');}}
+const courierBtn=document.createElement('button');courierBtn.textContent='د بار وړلو دنده';courierBtn.onclick=courierJob;document.getElementById('buttons').appendChild(courierBtn);
+
+function update(){
+ updateSurvival();
+if(gamePaused)return;
+if(performance.now()-lastAutoSave>30000){saveGame(true);lastAutoSave=performance.now();}
+if(deliveryState==='pickup'||deliveryState==='dropoff'){
+ const cp=courierPosition();
+ if(performance.now()>deliveryDeadline){deliveryState='idle';parcelMarker.visible=false;dropMarker.visible=false;toast('د بار وړلو وخت ختم شو؛ دنده ناکامه شوه.');}
+ else if(deliveryState==='pickup'&&cp.distanceTo(parcelPoint)<8){deliveryState='dropoff';parcelMarker.visible=false;dropMarker.visible=true;toast('بسته دې واخیسته! اوس شنې نښې ته یې ورسوه.');}
+ else if(deliveryState==='dropoff'&&cp.distanceTo(deliveryPoint)<10){deliveryState='done';dropMarker.visible=false;deliveriesDone++;const prize=350;cash+=prize;addXP(80);document.getElementById('cash').textContent=cash;toast(`بسته په بریالیتوب ورسېده! انعام +$${prize}؛ ټولې دندې: ${deliveriesDone}.`);saveGame(true);beep(880,.25);}
+}
+if(deliveryState==='pickup')parcelMarker.rotation.y+=.035;if(deliveryState==='dropoff')dropMarker.rotation.y+=.035;
+if(raceActive){
+ const racePos=inCar?(activeVehicle==='bike'?bike:activeVehicle==='plane'?plane:car).position:player.position;
+ const gate=raceGates[raceIndex];gate.rotation.z+=.025;
+ if(racePos.distanceTo(gate.position)<7){gate.visible=false;raceIndex++;
+  if(raceIndex>=raceGates.length){raceActive=false;raceWins++;addXP(100);const elapsed=(performance.now()-raceStartedAt)/1000;const prize=Math.max(150,600-Math.floor(elapsed)*5);cash+=prize;if(!raceBest||elapsed<raceBest)raceBest=elapsed;document.getElementById('cash').textContent=cash;toast(`مسابقه دې وګټله! وخت: ${elapsed.toFixed(1)} ثانیې؛ انعام: $${prize}.`);saveGame(true);}
+  else{raceGates[raceIndex].visible=true;toast(`د مسابقې نښه ${raceIndex+1}/${raceGates.length} ته ورشه.`);}
+ }
+}
+let f=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-move.y;
+let side=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+move.x;
+let target=inCar?(activeVehicle==='bike'?bike:activeVehicle==='plane'?plane:car):player;
+let speed=inCar?(activeVehicle==='plane'?.52:activeVehicle==='bike'?.42:.34):.19;
+let forward=new THREE.Vector3(-Math.sin(angle),0,-Math.cos(angle));let right=new THREE.Vector3(Math.cos(angle),0,-Math.sin(angle));
+// Ground vehicles now use acceleration, rolling drag, steering response and a speed cap.
+if(inCar){if(!target.userData.velocity)target.userData.velocity=new THREE.Vector3();const v=target.userData.velocity;const healthFactor=vehicleCondition>0?.55+.45*(vehicleCondition/100):0;const fuelFactor=vehicleFuel>0?1:0;const accel=(activeVehicle==='plane'?.018:activeVehicle==='bike'?.026:.021)*healthFactor*fuelFactor;v.addScaledVector(forward,f*accel);v.addScaledVector(right,side*accel*.48);const braking=(f<-.05&&v.dot(forward)>0)||(f>.05&&v.dot(forward)<0);const drag=braking?.94:(Math.abs(f)+Math.abs(side)>.02)?.994:.972;v.multiplyScalar(drag);const lateralGrip=activeVehicle==='plane'?.992:activeVehicle==='bike'?.88:.82;const lateral=v.dot(right);v.addScaledVector(right,-lateral*(1-lateralGrip));const maxSpeed=speed*(activeVehicle==='plane'?1.9:1.45);if(v.length()>maxSpeed)v.setLength(maxSpeed);target.position.add(v);if(v.length()>.012){const steer=side*.018*(activeVehicle==='bike'?1.5:1);target.rotation.y+=(Math.atan2(-v.x,-v.z)-target.rotation.y)*steer;target.rotation.z=THREE.MathUtils.lerp(target.rotation.z,activeVehicle==='bike'?-side*.16:0,.08);}}else{target.position.addScaledVector(forward,f*speed);target.position.addScaledVector(right,side*speed);}
+if(!inCar&&Math.abs(f)+Math.abs(side)>.1)target.rotation.y=Math.atan2(-forward.x*f+right.x*side,-forward.z*f+right.z*side);
+if(inCar && (Math.abs(f)+Math.abs(side))>.05){vehicleFuel=Math.max(0,vehicleFuel-(activeVehicle==='plane'?.012:activeVehicle==='bike'?.004:.006));vehicleCondition=Math.max(0,vehicleCondition-(activeVehicle==='plane'?.0025:activeVehicle==='bike'?.0012:.0018));if(vehicleFuel===0)toast('د وسایطو تېل خلاص شول؛ د تېلو پمپ ته ورشه.');if(vehicleCondition===0)toast('وسیله خرابه شوه؛ ګراج ته یې د ترمیم لپاره یوسه.');}
+fuelLabel.textContent=`تېل: ${Math.round(vehicleFuel)}%`;conditionLabel.textContent=`د وسیلې حالت: ${Math.round(vehicleCondition)}%`;
+if(!inCar){const moving=Math.min(1,Math.abs(f)+Math.abs(side));const sprint=keys.shift?1.45:1;const walk=performance.now()*.012*sprint*(Math.abs(f)+Math.abs(side));const swing=moving*(keys.shift?.92:.62);playerLimbs[0].rotation.x=Math.sin(walk)*swing;playerLimbs[1].rotation.x=-Math.sin(walk)*swing;playerLimbs[2].rotation.x=-Math.sin(walk)*swing*.82;playerLimbs[3].rotation.x=Math.sin(walk)*swing*.82;body.position.y=1.25+(moving?Math.abs(Math.sin(walk*2))*.055:Math.sin(performance.now()*.002)*.012);head.rotation.y=Math.sin(performance.now()*.0012)*.035;maihanScarf.rotation.x=Math.sin(performance.now()*.009)*.045*moving;player.rotation.z+=(0-player.rotation.z)*.12;}
+if(inCar){player.position.copy(target.position);if(activeVehicle==='plane'){target.position.y=Math.max(0,Math.min(55,target.position.y+((keys[' ']||flightUp)?0.22:((keys.shift||flightDown)?-.22:0))));player.position.copy(target.position);}}
+if(!inCar){player.position.y+=jumpVelocity;jumpVelocity-=.009;if(player.position.y<=0){player.position.y=0;jumpVelocity=0;grounded=true;}}
+ // Keep all ground vehicles and the player inside the playable world.
+target.position.x=Math.max(-240,Math.min(240,target.position.x));target.position.z=Math.max(-240,Math.min(240,target.position.z));
+let p=inCar?(activeVehicle==='bike'?bike.position:activeVehicle==='plane'?plane.position:car.position):player.position;
+if(!crateTaken && p.distanceTo(crate.position)<3){
+  crateTaken=true;crate.visible=false;ammo+=20;ammoLabel.textContent=ammo;toast('مهمات ترلاسه شوې: +20 مرمۍ');beep(520,.12);saveGame(true);
+}
+if(!medkitTaken && p.distanceTo(medkit.position)<4){
+  medkitTaken=true;medkit.visible=false;medCross.visible=false;
+  playerHp=Math.min(100,playerHp+50);document.getElementById('health').textContent=Math.round(playerHp);
+  toast('د روغتیا بکس دې واخیست: +50 روغتیا');beep(660,.16);saveGame(true);
+}
+if(p.distanceTo(safehouseMarker.position)<5 && performance.now()-lastAutoSave>5000 && Math.hypot(checkpoint.x-safehouseMarker.position.x,checkpoint.z-safehouseMarker.position.z)>1){
+  checkpoint={x:safehouseMarker.position.x,y:0,z:safehouseMarker.position.z};
+  saveGame(true);lastAutoSave=performance.now();toast('خوندي کور: دا ځای اوس ستا د بېرته راګرځېدو مرکز دی.');
+}
+if(businessIncome && performance.now()-lastIncome>60000){cash+=businessIncome;lastIncome=performance.now();document.getElementById('cash').textContent=cash;toast('د کاروبار عاید: +$50');saveGame(true)}
+ // Optional exploration: collect five intel files across the districts.
+ for(const item of intelItems){if(!item.taken){item.mesh.rotation.y+=.035;item.mesh.position.y=1.4+Math.sin(performance.now()*.002+item.mesh.position.x)*.18;if(p.distanceTo(item.mesh.position)<3.2){item.taken=true;item.mesh.visible=false;intelFound++;cash+=100;document.getElementById('cash').textContent=cash;toast(`پټ معلومات ترلاسه شول: ${intelFound}/5؛ +$100`);if(intelFound===5)toast('د پلټنې اختیاري ماموریت بشپړ شو! +$500 ټول انعام.');saveGame(true);}}}
+ // Offline patrol contracts: visit all three remote landmarks for a $600 bonus.
+ for(const c of contractTargets){c.mesh.rotation.y+=.01;c.mesh.position.y=.12+Math.sin(performance.now()*.002+c.mesh.position.x)*.12;if(!c.done&&p.distanceTo(c.mesh.position)<5){c.done=true;c.mesh.visible=false;contractsDone++;addXP(50);cash+=200;document.getElementById('cash').textContent=cash;toast(`${c.label} بشپړه شوه؛ +$200 (${contractsDone}/3)`);if(contractsDone===3)toast('درې واړه د څارنې ماموریتونه بشپړ شول! ټول انعام $600.');saveGame(true);}}
+ let policeNearby=false;for(const unit of police){const cop=unit.mesh;const d=cop.position.distanceTo(p);if(wanted>0){if(d<85)policeNearby=true;if(d>3&&d<115){const dir=p.clone().sub(cop.position);dir.y=0;dir.normalize();cop.position.addScaledVector(dir,.018+wanted*.006);cop.lookAt(p.x,0,p.z)}if(d<2.3){playerHp=Math.max(0,playerHp-(inCar?0.08:0.2));document.getElementById('health').textContent=Math.round(playerHp);if(playerHp===0)respawnPlayer();}}else{const t=performance.now()*.00018+unit.phase;const tx=unit.home.x+Math.sin(t)*13,tz=unit.home.z+Math.cos(t*.8)*10;cop.position.x+=(tx-cop.position.x)*.008;cop.position.z+=(tz-cop.position.z)*.008;cop.lookAt(tx+Math.cos(t),0,tz-Math.sin(t));}}
+ if(policeNearby)lastPoliceSeen=performance.now();
+ if(wanted>0 && performance.now()-lastCrime>25000 && performance.now()-lastPoliceSeen>12000 && performance.now()-lastWantedTick>10000){
+   wanted=Math.max(0,wanted-1);lastWantedTick=performance.now();document.getElementById('wanted').textContent=wanted;
+   toast('پولیس نور ستا په لټه کې نه دي؛ مطلوبه درجه راکمه شوه.');
+ }
+
+ for(const e of enemies){
+ if(!e.alive || (e.boss && missionStage<4 && !e.jobGuard))continue;
+ const dist=e.mesh.position.distanceTo(p);
+ const alertRange=e.boss?42:28, chaseSpeed=e.boss?.045:.025;
+ if(dist>3 && dist<alertRange){
+   const dir=new THREE.Vector3().subVectors(p,e.mesh.position);dir.y=0;dir.normalize();
+   e.mesh.position.addScaledVector(dir,chaseSpeed);
+   e.mesh.lookAt(p.x,0,p.z);
+ }
+ const attackRange=e.boss?3.1:2.2;
+ if(dist<attackRange && e.attackWait<=0 && performance.now()>respawnUntil){
+   const damage=e.boss?12:5;playerHp=Math.max(0,playerHp-damage);document.getElementById('health').textContent=Math.round(playerHp);
+   e.attackWait=e.boss?1.25:1.6;
+   if(playerHp===0)respawnPlayer();
+ }
+ e.attackWait=Math.max(0,e.attackWait-.016);
+}
+// The loyal friend follows the player on foot and keeps pace beside any vehicle.
+const companionGoal=p.clone();
+if(inCar){const followSide=new THREE.Vector3(Math.cos(angle),0,-Math.sin(angle));companionGoal.addScaledVector(followSide,activeVehicle==='plane'?4.2:2.2);companionGoal.y=activeVehicle==='plane'?Math.max(0,p.y+1.0):0;}
+else{const followBack=new THREE.Vector3(Math.sin(angle),0,Math.cos(angle));companionGoal.addScaledVector(followBack,2.5);companionGoal.y=0;}
+const companionDelta=companionGoal.sub(companion.position);const companionDistance=companionDelta.length();
+if(companionDistance>38){companion.position.copy(companionGoal);companion.position.y=0;toast('ستا ملګری بېرته ستا څنګ ته راغی.');}
+if(companionDistance>1.15){companionDelta.normalize();companion.position.addScaledVector(companionDelta,Math.min(.24,companionDistance*.075));companion.rotation.y=Math.atan2(-companionDelta.x,-companionDelta.z);const gait=performance.now()*.012;companionLimbs[0].rotation.x=Math.sin(gait)*.5;companionLimbs[1].rotation.x=-Math.sin(gait)*.5;companionLimbs[2].rotation.x=-Math.sin(gait)*.38;companionLimbs[3].rotation.x=Math.sin(gait)*.38;}
+else{companionLimbs.forEach(l=>l.rotation.x*=.8);}
+// Friend automatically protects the player by distracting nearby hostile gang members.
+companionAttackClock-=.016;
+if(companionAttackClock<=0){const nearby=enemies.filter(e=>e.alive&&(!e.boss||missionStage===4||e.jobGuard)&&e.mesh.position.distanceTo(companion.position)<13).sort((a,b)=>a.mesh.position.distanceTo(companion.position)-b.mesh.position.distanceTo(companion.position))[0];if(nearby){nearby.hp=Math.max(0,nearby.hp-(nearby.boss?4:8));if(nearby.hp<=0)defeatEnemy(nearby,nearby.boss?500:35);else{nearby.mesh.lookAt(companion.position.x,0,companion.position.z);if(nearby.boss)refreshMission();}companionAttackClock=1.5;}}
+// Civilian daily-life routines: market walking, short pauses and return-to-home loops.
+for(let i=0;i<civilians.length;i++){const c=civilians[i],t=performance.now()*.00022+c.phase;const routeX=Math.sin(t*(i%3===0?1.15:.8))*7;const routeZ=Math.cos(t*.72)*5;const nearPlayer=c.mesh.position.distanceTo(p)<7;const chatting=performance.now()-c.chatAt<3200;if(nearPlayer&&!chatting){const away=c.mesh.position.clone().sub(p);away.y=0;if(away.lengthSq()>.01){away.normalize();c.mesh.position.addScaledVector(away,.045);}}else if(!nearPlayer){c.mesh.position.x+=(c.origin.x+routeX-c.mesh.position.x)*.018;c.mesh.position.z+=(c.origin.z+routeZ-c.mesh.position.z)*.018;}if(chatting)c.mesh.lookAt(p.x,0,p.z);else c.mesh.rotation.y=Math.atan2(Math.cos(t),-Math.sin(t));const pause=(Math.sin(t*1.8+i)>0.82)||nearPlayer||chatting;c.mesh.userData.walking=!pause;c.mesh.children[0].rotation.z=pause?0:Math.sin(t*5)*.035;}
+const mapCanvas=document.getElementById('minimap');if(mapCanvas.style.display==='block'){const cx=mapCanvas.getContext('2d');cx.clearRect(0,0,300,300);cx.fillStyle='#182a2b';cx.fillRect(0,0,300,300);cx.strokeStyle='#8d978a';cx.lineWidth=5;for(let i=0;i<9;i++){let v=30+i*30;cx.beginPath();cx.moveTo(v,0);cx.lineTo(v,300);cx.moveTo(0,v);cx.lineTo(300,v);cx.stroke()}cx.fillStyle='#d4b65d';cx.beginPath();cx.arc(150+(marker.position.x-p.x)*.55,150+(marker.position.z-p.z)*.55,6,0,Math.PI*2);cx.fill();for(const c of contractTargets){if(!c.done){cx.fillStyle='#e4a94e';cx.beginPath();cx.arc(150+(c.mesh.position.x-p.x)*.55,150+(c.mesh.position.z-p.z)*.55,4,0,Math.PI*2);cx.fill();}}for(const pt of [clinicMarker.position,garageMarker.position,farmMarker.position,safehouseMarker.position]){cx.fillStyle=pt===safehouseMarker.position?'#79e08b':'#9bb6c7';cx.beginPath();cx.arc(150+(pt.x-p.x)*.55,150+(pt.z-p.z)*.55,3,0,Math.PI*2);cx.fill();}cx.fillStyle='#42d8df';cx.beginPath();cx.arc(150,150,6,0,Math.PI*2);cx.fill();cx.fillStyle='#fff';cx.font='12px Arial';cx.fillText('ته',160,145);}
+let offset=new THREE.Vector3(Math.sin(angle)*16,7+pitch*8,Math.cos(angle)*16);
+if(!updateCinematicCamera(p)){camera.position.copy(p).add(offset);camera.lookAt(p.x,p.y+1.2,p.z); }
+marker.rotation.z+=.012;marker.position.y=.25+Math.sin(performance.now()*.003)*.25;
+if(missionStage===2&&p.distanceTo(marker.position)<4){cash+=250;document.getElementById('cash').textContent=cash;missionStage=3;marker.visible=false;refreshMission();saveGame(true);toast('مبارک! $250 انعام دې واخیست. اوس ختیځ کلي ته لاړ شه.');beep(740,.22);}
+if(missionStage===3&&p.distanceTo(new THREE.Vector3(130,0,85))<18){cash+=400;document.getElementById('cash').textContent=cash;missionStage=4;completed=false;refreshMission();saveGame(true);toast('د کلي ماموریت بشپړ شو! +$400؛ اوس ماڼۍ ته لاړ شه.');beep(820,.24)}
+if(missionStage===4&&p.distanceTo(new THREE.Vector3(-65,0,58))<22){refreshMission();}
+}
+
+// Offline dynamic weather: clear, rain and snow. This is separate from the day/night control.
+const weatherModes=[{name:'صاف',kind:'clear',color:0x8bb7cc,fog:230},{name:'باران',kind:'rain',color:0x536777,fog:115},{name:'واوره',kind:'snow',color:0x9aaebe,fog:145}];
+let weatherIndex=0;
+// Use line segments for rain streaks and points for snowflakes.
+const weatherCount=220;
+const weatherPositions=new Float32Array(weatherCount*6);
+for(let i=0;i<weatherCount;i++){const x=(Math.random()-.5)*150,y=Math.random()*45+4,z=(Math.random()-.5)*150;weatherPositions.set([x,y,z,x-.18,y-1.25,z],i*6);}
+const weatherGeometry=new THREE.BufferGeometry();weatherGeometry.setAttribute('position',new THREE.BufferAttribute(weatherPositions,3));
+const weatherMaterial=new THREE.LineBasicMaterial({color:0xa9c9e8,transparent:true,opacity:.62});
+const rainParticles=new THREE.LineSegments(weatherGeometry,weatherMaterial);rainParticles.visible=false;scene.add(rainParticles);
+const snowPositions=new Float32Array(weatherCount*3);for(let i=0;i<weatherCount;i++){snowPositions[i*3]=(Math.random()-.5)*150;snowPositions[i*3+1]=Math.random()*45+4;snowPositions[i*3+2]=(Math.random()-.5)*150;}
+const snowGeometry=new THREE.BufferGeometry();snowGeometry.setAttribute('position',new THREE.BufferAttribute(snowPositions,3));
+const snowMaterial=new THREE.PointsMaterial({color:0xffffff,size:.28,transparent:true,opacity:.85});
+const snowParticles=new THREE.Points(snowGeometry,snowMaterial);snowParticles.visible=false;scene.add(snowParticles);
+function applyWeather(){const w=weatherModes[weatherIndex];scene.background.setHex(w.color);scene.fog.color.setHex(w.color);scene.fog.far=w.fog;rainParticles.visible=w.kind==='rain';snowParticles.visible=w.kind==='snow';document.getElementById('weatherBtn').textContent='هوا: '+w.name;}
+function setWeather(){weatherIndex=(weatherIndex+1)%weatherModes.length;applyWeather();saveGame(true);toast('د هوا حالت: '+weatherModes[weatherIndex].name);beep(weatherIndex===1?300:460,.12);}
+function updateWeather(){const w=weatherModes[weatherIndex];if(w.kind==='clear')return;const center=inCar?(activeVehicle==='bike'?bike:activeVehicle==='plane'?plane:car).position:player.position;const rain=weatherGeometry.attributes.position.array;const snow=snowGeometry.attributes.position.array;for(let i=0;i<weatherCount;i++){if(w.kind==='rain'){let k=i*6;rain[k]-=center.x*.0;rain[k+1]-=1.15;rain[k+2]=center.z+(rain[k+2]-center.z)*.999;if(rain[k+1]<center.y+1){const x=center.x+(Math.random()-.5)*150,z=center.z+(Math.random()-.5)*150,y=center.y+35+Math.random()*12;rain.set([x,y,z,x-.18,y-1.25,z],k);}}else{let k=i*3;snow[k+1]-=.22;if(snow[k+1]<center.y){snow[k]=center.x+(Math.random()-.5)*150;snow[k+1]=center.y+35+Math.random()*12;snow[k+2]=center.z+(Math.random()-.5)*150;}snow[k]+=Math.sin(performance.now()*.0005+i)*.012;}}if(w.kind==='rain')weatherGeometry.attributes.position.needsUpdate=true;else snowGeometry.attributes.position.needsUpdate=true;rainParticles.position.set(0,0,0);snowParticles.position.set(0,0,0);}
+const weatherBtn=document.createElement('button');weatherBtn.id='weatherBtn';weatherBtn.textContent='هوا: صاف';weatherBtn.onclick=setWeather;document.getElementById('buttons').appendChild(weatherBtn);
+if(saved&&Number.isInteger(saved.weatherIndex))weatherIndex=Math.max(0,Math.min(2,saved.weatherIndex));applyWeather();
+
+
+// Build 4.0: explorable interiors with distinct rooms, furniture, and story dialogue.
+const interiorDefs=[
+ {name:'د BIG SMOKE مرکزي دفتر',pos:new THREE.Vector3(0,0,8),line:'MAIHAN: دلته به د ډلې پلانونه جوړوو. ملګري: زه به د دروازې ساتنه کوم.'},
+ {name:'د مافیا پټنځای',pos:new THREE.Vector3(-65,0,58),line:'MAIHAN: اسناد خوندي کړه؛ زموږ راتلونکی ګام باید په احتیاط وټاکو.'},
+ {name:'د کلي روغتون',pos:new THREE.Vector3(130,0,85),line:'ډاکټر: دلته ټپیان درملنه کولی شي. MAIHAN: د خلکو خوندیتوب لومړی دی.'},
+ {name:'د ښار د پولیسو مرکز',pos:new THREE.Vector3(92,0,-168),line:'ساتونکی: دا ودانۍ د ښار د امنیت مرکز دی. له شخړې ډډه وکړه.'},
+ {name:'د ښار مرکزي بانک',pos:new THREE.Vector3(-145,0,-120),line:'بانکوال: ښه راغلاست. MAIHAN: د ښار د خلکو سپما باید خوندي پاتې شي.'}
+];
+const interiorMarkers=[];
+for(const d of interiorDefs){const g=new THREE.Group();const ring=new THREE.Mesh(new THREE.TorusGeometry(2.5,.22,8,24),new THREE.MeshStandardMaterial({color:0x55e6a5,emissive:0x164b35}));ring.rotation.x=Math.PI/2;g.add(ring);g.position.copy(d.pos);g.position.y=.35;scene.add(g);interiorMarkers.push(g);}
+const interiorRoom=new THREE.Group();scene.add(interiorRoom);interiorRoom.visible=false;
+const roomMat=mat(0x59616a),floorMat=mat(0x594735),deskMat=mat(0x39291f),seatMat=mat(0x202b38),lampMat=new THREE.MeshStandardMaterial({color:0xffd27a,emissive:0x9b6a22,emissiveIntensity:1.2});
+function roomBox(x,y,z,w,h,d,m){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;interiorRoom.add(o);return o;}
+function roomLabel(text,x,y,z,color=0xe8c76a){const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='#10202c';ctx.fillRect(0,0,512,128);ctx.fillStyle='#'+color.toString(16).padStart(6,'0');ctx.font='bold 46px Arial';ctx.textAlign='center';ctx.fillText(text,256,82);const tex=new THREE.CanvasTexture(c);const m=new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide});const sign=new THREE.Mesh(new THREE.PlaneGeometry(10,2.5),m);sign.position.set(x,y,z);interiorRoom.add(sign);}
+function clearInterior(){while(interiorRoom.children.length){const o=interiorRoom.children.pop();if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}}}
+function buildInterior(index){
+ clearInterior();const floorColors=[0x493b2b,0x343b46,0xd4d0c4,0x454b50,0x4b4a43];
+ const floor=mat(floorColors[index]||0x493b2b);roomBox(0,-.18,0,34,.35,28,floor);roomBox(0,4.2,-14,34,8,.5,roomMat);roomBox(-17,4.2,0,.5,8,28,roomMat);roomBox(17,4.2,0,.5,8,28,roomMat);roomBox(0,4.2,14,34,8,.5,roomMat);
+ // Windows, ceiling lamps and a clearly marked exit are shared architectural details.
+ for(const x of [-10,10]){roomBox(x,3.1,-13.68,5,2.6,.12,mat(0x8fc4d5));const glow=new THREE.PointLight(0xffd69a,1.5,22);glow.position.set(x,6,0);interiorRoom.add(glow);}
+ const exit=new THREE.Mesh(new THREE.BoxGeometry(3.4,4.2,.35),new THREE.MeshStandardMaterial({color:0x4b8060,emissive:0x173c2b}));exit.position.set(0,2,13.65);interiorRoom.add(exit);
+ if(index===0){ // HQ command room
+  roomBox(0,1.1,-5,12,1.5,3,deskMat);roomBox(-7,.7,-5,1.3,1.4,1.3,seatMat);roomBox(7,.7,-5,1.3,1.4,1.3,seatMat);
+  roomBox(0,3.1,-13.5,12,5,.18,mat(0x183c48));roomLabel('BIG SMOKE  /  COMMAND',0,4,-13.35);
+  for(let i=0;i<5;i++){roomBox(-10+i*5,.8,5,2.2,1.5,1.6,deskMat);roomBox(-10+i*5,1.65,5,.18,.18,.18,lampMat);}
+ }else if(index===1){ // hideout and evidence room
+  roomBox(-6,1,-4,8,1.2,2,deskMat);roomBox(7,1,-4,5,1.2,2,deskMat);
+  for(let i=0;i<6;i++){roomBox(-11+(i%3)*4,2.2,-12+Math.floor(i/3)*2,2.8,2.8,.45,mat(0x57402b));}
+  roomLabel('EVIDENCE / SAFEHOUSE',0,5,-13.3,0xff9b73);
+  for(let i=0;i<4;i++){const crate=roomBox(-9+i*6,.8,6,2.2,1.6,2,mat(0x77502d));crate.rotation.y=(i%2)*.18;}
+ }else if(index===2){ // hospital ward
+  roomLabel('CITY CLINIC',0,5,-13.3,0x8fe0c0);
+  for(let i=0;i<3;i++){const x=-10+i*10;roomBox(x,1.1,-4,5,1,8,mat(0xdce5e8));roomBox(x,1.8,-7,5,.25,2,mat(0x8fc8d8));roomBox(x,2.1,-3,1.8,.5,1.8,mat(0xffffff));roomBox(x,1.9,1,5,.5,2,mat(0x9ab8c0));}
+  roomBox(0,1,-11,8,1.2,2,mat(0x3d514d));
+ }else if(index===3){ // police station and interview room
+  roomLabel('POLICE DEPARTMENT',0,5,-13.3,0x9dc9ff);
+  roomBox(0,1,-5,14,1.3,2,mat(0x273b4d));for(let x of [-5,0,5]){roomBox(x,2,-5,2.2,1.8,.25,mat(0x8bb8ca));}
+  roomBox(-9,1,5,6,1.2,3,deskMat);roomBox(8,1,5,6,1.2,3,deskMat);
+  for(let i=0;i<4;i++)roomBox(-12+i*8,2.1,10,2.5,2.5,.25,mat(0x34434d));
+ }else{ // central bank: public counters, secure vault and ATM lobby
+  roomLabel('CENTRAL BANK',0,5,-13.3,0xe6d18b);
+  roomBox(0,1,-7,20,1.4,2,mat(0x594a35));
+  for(let x of [-7,0,7]){roomBox(x,2,-7,2.5,1.5,.22,mat(0x9eb9bf));roomBox(x,2.9,-7,2.8,.12,.35,mat(0xd8c58d));}
+  roomBox(0,1,3,9,2,7,mat(0x343b43));roomBox(0,2.25,3,7,.35,5,mat(0x9a9da0));
+  for(let x of [-12,-8,8,12]){roomBox(x,1.4,8,2.2,2.8,.5,mat(0x263c4c));roomBox(x,1.5,8.32,1.5,1.5,.08,mat(0x5c9ba3));}
+  roomBox(0,2,-12,8,3,.7,mat(0x777c80));roomLabel('VAULT / STAFF ONLY',0,3.5,-11.55,0xffc66d);
+ }
+ const ambient=new THREE.PointLight(index===2?0xc8fff0:index===4?0xffe4a6:0xffd69a,index===2?1.8:1.2,40);ambient.position.set(0,6,3);interiorRoom.add(ambient);
+}
+let insideInterior=false,returnPosition=new THREE.Vector3();
+function toggleInterior(){
+ if(inCar){toast('د ودانۍ دننه د ننوتلو لپاره له وسیلې ښکته شه.');return;}
+ if(insideInterior){insideInterior=false;interiorRoom.visible=false;player.position.copy(returnPosition);toast('بېرته بهر راووتې.');cinematic('MAIHAN','بهرنی ماموریت ته دوام ورکوو.',2200);saveGame(true);return;}
+ let chosen=-1,best=Infinity;for(let i=0;i<interiorDefs.length;i++){const d=player.position.distanceTo(interiorDefs[i].pos);if(d<best){best=d;chosen=i;}}
+ if(best>12){toast('د ودانۍ شنې نښې ته نږدې شه، بیا د ننوتلو تڼۍ کېکاږه.');return;}
+ returnPosition.copy(player.position);insideInterior=true;buildInterior(chosen);interiorRoom.visible=true;interiorRoom.position.set(360,0,360);player.position.set(360,0,365);camera.position.set(360,8,379);camera.lookAt(360,1,360);
+ // The room is placed in a quiet remote scene sector; camera follows the player normally.
+ cinematic(interiorDefs[chosen].name,interiorDefs[chosen].line,5600);toast(interiorDefs[chosen].name+' ته داخل شوې.');saveGame(true);
+}
+const interiorBtn=document.createElement('button');interiorBtn.textContent='ودانۍ ته ننوتل / وتل';interiorBtn.onclick=toggleInterior;document.getElementById('buttons').appendChild(interiorBtn);
+window.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='e')toggleInterior();});
+
+function loop(){requestAnimationFrame(loop);if(!gamePaused){update();updateMafiaJobs();updateWeather();if(++onlineFrame%6===0)sendOnlinePosition();}renderer.render(scene,camera)}loop();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
